@@ -87,6 +87,10 @@ class KeyboardView(
 
         var downTs = 0L
         val isBackspace = spec.action == KeyAction.Backspace
+        // Only keys that type or delete are timed; Shift and layer switches are not typing rhythm
+        // (the Chrome extension skips modifier keys the same way).
+        val timed = spec.action !is KeyAction.Shift && spec.action !is KeyAction.ToSymbols &&
+            spec.action !is KeyAction.ToLetters
         val repeat = object : Runnable {
             override fun run() {
                 onAction(KeyAction.Backspace)
@@ -109,7 +113,7 @@ class KeyboardView(
                     val upTs = SystemClock.uptimeMillis()
                     repeatHandler.removeCallbacks(repeat)
                     v.background = idle()
-                    onTiming(downTs, upTs, isBackspace)
+                    if (timed) onTiming(downTs, upTs, isBackspace)
                     if (!isBackspace) handle(spec.action)
                     true
                 }
