@@ -54,7 +54,14 @@ object RitmKeyboard {
         flushTo(identity, includeCurrent = true)
     }
 
+    /** Rolling aggregate of the last 60 s, for the live demo screen. */
     fun liveAggregate(): TypingAggregate? = recorder.liveAggregate()
+
+    /** Timing events of the last 60 s (timestamps and backspace flags only). */
+    fun liveEvents(): List<KeystrokeEvent> = recorder.liveEvents()
+
+    /** Uptime clock the live events are expressed in. */
+    fun uptimeNowMs(): Long = SystemClock.uptimeMillis()
 
     fun clear() = recorder.clear()
 
