@@ -47,6 +47,12 @@ fun RitmRoot() {
             OnboardingScreen()
             return@MaterialTheme
         }
+        val pendingMessage by graph.messages.pending.collectAsStateWithLifecycle()
+        val messageOpen by graph.messages.open.collectAsStateWithLifecycle()
+        pendingMessage?.takeIf { messageOpen }?.let { message ->
+            GentleMessageScreen(message, onUnderstood = graph.messages::acknowledge)
+            return@MaterialTheme
+        }
         var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
         Scaffold(
             bottomBar = {

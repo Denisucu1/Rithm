@@ -48,6 +48,7 @@ fun TodayScreen(modifier: Modifier = Modifier) {
     val pending by dao.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by graph.settings.syncStatus.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val pendingMessage by graph.messages.pending.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -57,6 +58,18 @@ fun TodayScreen(modifier: Modifier = Modifier) {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.today_title), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(R.string.today_purpose), style = MaterialTheme.typography.bodyMedium)
+                pendingMessage?.let {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = graph.messages::openMessage,
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.message_title), style = MaterialTheme.typography.headlineSmall)
+                            Text(stringResource(R.string.message_card_body), style = MaterialTheme.typography.bodyLarge)
+                            Button(onClick = graph.messages::openMessage) { Text(stringResource(R.string.message_card_open)) }
+                        }
+                    }
+                }
                 if (!settings.readyToCollect) {
                     Text(stringResource(R.string.today_setup_needed), color = MaterialTheme.colorScheme.error)
                 }

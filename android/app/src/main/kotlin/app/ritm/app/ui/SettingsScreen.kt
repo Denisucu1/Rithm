@@ -97,12 +97,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
         KeyboardSetupSection()
 
+        GentleMessagesSection()
+
         Text(stringResource(R.string.settings_withdraw_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_withdraw_body), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = {
             scope.launch {
                 SyncScheduler.cancelAll(context)
                 RitmKeyboard.clear()
+                graph.messages.clear()
                 graph.database.queuedMetricDao().clear()
                 graph.settings.update { it.copy(consentGiven = false) }
             }
