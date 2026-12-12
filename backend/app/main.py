@@ -17,7 +17,6 @@ from app.db import create_db_engine, init_db, lookup_api_key, sync_api_keys, use
 from app.errors import ApiError, register_exception_handlers
 from app.ml_adapter import compute_user_index
 from app.models import AlertRow, MetricRow, User, utc_now_iso
-from app.notifier import send_alert_email
 from app.validation import validate_metrics_batch
 
 VALID_SOURCES = {"keyboard", "gait", "gps", "sleep", "activity", "screen"}
@@ -147,7 +146,6 @@ def _upsert_metrics_and_evaluate(
         session.add(alert_row)
         session.add(user)
         session.commit()
-        send_alert_email(settings, alert_row.to_contract_dict())
     elif not is_alert and user.last_alert_active:
         user.last_alert_active = False
         session.add(user)

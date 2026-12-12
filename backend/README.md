@@ -57,12 +57,6 @@ Once `feat/ml` merges into `main`, the real `ml.compute_index` is used automatic
 changes. Set `RITM_ML_MODE=stub` to force fixture output or `RITM_ML_MODE=ml` to require the real
 package.
 
-## Optional email alerts
-
-Set `RITM_EMAIL_ALERTS_ENABLED=true` and configure `RITM_SMTP_HOST`, `RITM_SMTP_PORT`,
-`RITM_SMTP_USER`, `RITM_SMTP_PASSWORD`, `RITM_ALERT_FROM_EMAIL`, and `RITM_ALERT_TO_EMAIL` in
-`backend/.env`.
-
 ## Tests
 
 ```bash
@@ -100,7 +94,7 @@ Both Render and Railway can deploy `backend/` directly from the repository root 
 ### What works
 - Full HTTP contract (`GET /health`, `POST /metrics`, `GET /users/{user_id}/metrics`, `GET /users/{user_id}/index`, `GET /users/{user_id}/alerts`) with unified error responses (`400`, `401`, `403`, `404`, `413`, `422`, `500`).
 - Atomic batch ingestion validated directly against `docs/schema/metric.json` with idempotent SQLite upserts.
-- Per-episode alert de-duplication (`false -> true` transitions only) and optional SMTP email notifications.
+- Per-episode alert de-duplication (`false -> true` transitions only).
 - Seed script (`scripts/seed.py`), synthetic JSON loader CLI (`scripts/load_metrics.py`), and 10 passing `pytest` tests.
 
 ### What is faked
@@ -109,5 +103,4 @@ Both Render and Railway can deploy `backend/` directly from the repository root 
 ### Known limitations
 - Per-user static API keys in `RITM_API_KEYS` are intended for the hackathon only (no OAuth/JWT or key rotation).
 - SQLite is single-node; production deployments at scale would swap `RITM_DB_URL` to PostgreSQL.
-- Email alerts use synchronous `smtplib` behind `RITM_EMAIL_ALERTS_ENABLED=false` by default.
 

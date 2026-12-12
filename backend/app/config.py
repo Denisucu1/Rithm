@@ -39,12 +39,6 @@ def parse_api_keys(raw: str) -> dict[str, str]:
     return mapping
 
 
-def _parse_bool(value: str | None, default: bool = False) -> bool:
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
-
 @dataclass
 class Settings:
     db_url: str = field(
@@ -64,17 +58,6 @@ class Settings:
         ]
     )
     ml_mode: str = field(default_factory=lambda: os.getenv("RITM_ML_MODE", "auto").strip().lower())
-    email_alerts_enabled: bool = field(
-        default_factory=lambda: _parse_bool(os.getenv("RITM_EMAIL_ALERTS_ENABLED"), default=False)
-    )
-    smtp_host: str = field(default_factory=lambda: os.getenv("RITM_SMTP_HOST", ""))
-    smtp_port: int = field(default_factory=lambda: int(os.getenv("RITM_SMTP_PORT", "587")))
-    smtp_user: str = field(default_factory=lambda: os.getenv("RITM_SMTP_USER", ""))
-    smtp_password: str = field(default_factory=lambda: os.getenv("RITM_SMTP_PASSWORD", ""))
-    alert_from_email: str = field(
-        default_factory=lambda: os.getenv("RITM_ALERT_FROM_EMAIL", "noreply@ritm.local")
-    )
-    alert_to_email: str = field(default_factory=lambda: os.getenv("RITM_ALERT_TO_EMAIL", ""))
 
     @property
     def api_keys(self) -> dict[str, str]:

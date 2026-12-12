@@ -37,7 +37,6 @@ def client(tmp_path: Path):
         db_url=f"sqlite:///{db_file.as_posix()}",
         raw_api_keys="demo-user-001:rk_demo_001,sim-user-002:rk_sim_002",
         ml_mode="stub",
-        email_alerts_enabled=False,
     )
     app = create_app(settings)
     with TestClient(app, raise_server_exceptions=False) as test_client:
