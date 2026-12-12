@@ -1,20 +1,23 @@
-"""FastAPI application — M2: ingestion, read metrics, and change-index endpoints."""
+"""FastAPI application implementing docs/contract.md section 4."""
 
 from __future__ import annotations
 
 import json
+import uuid
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import FastAPI, Header, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
 from app.config import CONTRACT_VERSION, Settings, load_settings
 from app.db import create_db_engine, init_db, lookup_api_key, sync_api_keys, user_exists
 from app.errors import ApiError, register_exception_handlers
 from app.ml_adapter import compute_user_index
-from app.models import MetricRow, utc_now_iso
+from app.models import AlertRow, MetricRow, User, utc_now_iso
+from app.notifier import send_alert_email
 from app.validation import validate_metrics_batch
 
 VALID_SOURCES = {"keyboard", "gait", "gps", "sleep", "activity", "screen"}
@@ -72,8 +75,13 @@ def _load_metrics_for_index(session: Session, user_id: str) -> tuple[list[dict[s
     return [row.to_contract_dict() for row in rows], latest_date_str
 
 
-def _upsert_metrics(session: Session, metrics: list[dict[str, Any]]) -> None:
-    """Atomically upsert a validated batch of metrics."""
+def _upsert_metrics_and_evaluate(
+    session: Session,
+    settings: Settings,
+    user_id: str,
+    metrics: list[dict[str, Any]],
+) -> None:
+    """Atomically upsert a validated batch and update alert state."""
     for item in metrics:
         hour_val = item.get("hour")
         hour_key = int(hour_val) if hour_val is not None else -1
@@ -112,6 +120,39 @@ def _upsert_metrics(session: Session, metrics: list[dict[str, Any]]) -> None:
             )
     session.commit()
 
+    # Recompute index and store an alert on false -> true episode transition.
+    stored_metrics, as_of_date = _load_metrics_for_index(session, user_id)
+    if not stored_metrics or as_of_date is None:
+        return
+
+    index_result = compute_user_index(stored_metrics, user_id, ml_mode=settings.ml_mode)
+    user = session.get(User, user_id)
+    if user is None:
+        user = User(user_id=user_id)
+        session.add(user)
+        session.flush()
+
+    is_alert = bool(index_result["alert"])
+    if is_alert and not user.last_alert_active:
+        alert_row = AlertRow(
+            alert_id=f"alr_{uuid.uuid4().hex[:8].upper()}",
+            user_id=user_id,
+            created_at=utc_now_iso(),
+            as_of_date=as_of_date,
+            score=float(index_result["score"]),
+            signals_json=json.dumps(index_result["signals"]),
+            reason=str(index_result["reason"]),
+        )
+        user.last_alert_active = True
+        session.add(alert_row)
+        session.add(user)
+        session.commit()
+        send_alert_email(settings, alert_row.to_contract_dict())
+    elif not is_alert and user.last_alert_active:
+        user.last_alert_active = False
+        session.add(user)
+        session.commit()
+
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or load_settings()
@@ -130,6 +171,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = cfg
     application.state.engine = engine
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_origin_regex=r"^chrome-extension://.*$",
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     register_exception_handlers(application)
 
@@ -187,7 +237,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         f"metrics[{idx}].user_id '{item['user_id']}' does not match API key owner.",
                     )
 
-            _upsert_metrics(session, metrics)
+            _upsert_metrics_and_evaluate(session, cfg, auth_user_id, metrics)
             return {"accepted": len(metrics)}
 
     @application.get("/users/{user_id}/metrics")
@@ -212,7 +262,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if resolved_from > resolved_to:
                 raise ApiError(400, "invalid_query", "'from' date cannot be after 'to' date.")
             if (resolved_to - resolved_from).days > MAX_RANGE_DAYS:
-                raise ApiError(400, "invalid_query", f"Date range cannot exceed {MAX_RANGE_DAYS} days.")
+                raise ApiError(
+                    400,
+                    "invalid_query",
+                    f"Date range cannot exceed {MAX_RANGE_DAYS} days.",
+                )
             if source is not None and source not in VALID_SOURCES:
                 raise ApiError(
                     400,
@@ -279,6 +333,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "alert": result["alert"],
                 "reason": result["reason"],
                 "baseline_ready": result["baseline_ready"],
+            }
+
+    @application.get("/users/{user_id}/alerts")
+    def get_user_alerts(
+        user_id: str,
+        since: str | None = Query(default=None),
+        x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    ) -> dict[str, Any]:
+        with Session(engine) as session:
+            _require_user_access(session, x_api_key, user_id)
+
+            stmt = select(AlertRow).where(AlertRow.user_id == user_id)
+            if since is not None:
+                since_date = _parse_iso_date(since, "since").isoformat()
+                stmt = stmt.where(AlertRow.as_of_date >= since_date)
+
+            stmt = stmt.order_by(AlertRow.created_at.desc(), AlertRow.as_of_date.desc())
+            rows = session.exec(stmt).all()
+
+            return {
+                "user_id": user_id,
+                "alerts": [row.to_contract_dict() for row in rows],
             }
 
     return application
