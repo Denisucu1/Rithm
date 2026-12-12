@@ -55,6 +55,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+
+        LanguageSection()
         Text(stringResource(R.string.settings_connection_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_connection_body), style = MaterialTheme.typography.bodySmall)
 
