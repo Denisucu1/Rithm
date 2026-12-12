@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -43,8 +44,14 @@ interface QueuedMetricDao {
     @Query("SELECT * FROM queued_metric WHERE state = 0 ORDER BY updatedAtMs LIMIT :limit")
     suspend fun pending(limit: Int): List<QueuedMetric>
 
-    @Query("UPDATE queued_metric SET state = :state WHERE identity IN (:identities) AND updatedAtMs <= :notAfterMs")
-    suspend fun setState(identities: List<String>, state: Int, notAfterMs: Long)
+    /** Changes the state only if the row is still the version that was read (same updatedAtMs). */
+    @Query("UPDATE queued_metric SET state = :state WHERE identity = :identity AND updatedAtMs = :updatedAtMs")
+    suspend fun setStateIfUnchanged(identity: String, updatedAtMs: Long, state: Int)
+
+    @Transaction
+    suspend fun setStateIfUnchanged(rows: List<QueuedMetric>, state: Int) {
+        rows.forEach { setStateIfUnchanged(it.identity, it.updatedAtMs, state) }
+    }
 
     @Query("SELECT COUNT(*) FROM queued_metric WHERE state = 0")
     fun observePendingCount(): Flow<Int>
