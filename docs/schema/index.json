@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ritm:schema:index:v1",
+  "title": "Ritm compute_index result",
+  "description": "Return value of ml.compute_index(metrics, user_id). See docs/contract.md section 5. Changes only on main, by Person 4.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["score", "signals", "alert", "reason", "baseline_ready"],
+  "properties": {
+    "score": {
+      "type": "number",
+      "description": "Mean of the source z-scores in signals; 0.0 when signals is empty. Negative = below the person's own baseline."
+    },
+    "signals": {
+      "type": "object",
+      "description": "Sign-adjusted z-score per source on its latest scored day. Negative = concerning change. Sources without a baseline are omitted.",
+      "propertyNames": { "enum": ["keyboard", "gait", "gps", "sleep", "activity", "screen"] },
+      "additionalProperties": { "type": "number" }
+    },
+    "alert": {
+      "type": "boolean",
+      "description": "True only if at least 2 sources each have z <= -1.5 on every day of a run of at least 21 consecutive days (defaults; configurable)."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plain-English explanation for family members. Flags changes and recommends a consultation; never names a condition."
+    },
+    "baseline_ready": {
+      "type": "boolean",
+      "description": "True when at least min_sources_for_alert sources have a ready 14-day baseline."
+    }
+  }
+}

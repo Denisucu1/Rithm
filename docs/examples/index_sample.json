@@ -1,0 +1,14 @@
+{
+  "score": -0.83,
+  "signals": {
+    "keyboard": -1.84,
+    "gps": -1.67,
+    "gait": -0.42,
+    "sleep": -0.31,
+    "activity": -0.88,
+    "screen": 0.12
+  },
+  "alert": true,
+  "reason": "Typing rhythm and mobility have both stayed well below this person's usual range for 23 consecutive days. We recommend a consultation with a doctor.",
+  "baseline_ready": true
+}

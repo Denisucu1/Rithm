@@ -1,0 +1,839 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ritm:schema:metric:v1",
+  "title": "Ritm metric",
+  "description": "One aggregated (hourly or daily) metric value. Single source of truth: docs/contract.md. Changes only on main, by Person 4.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user_id",
+    "device_id",
+    "device_type",
+    "source",
+    "metric",
+    "value",
+    "unit",
+    "window",
+    "date",
+    "created_at"
+  ],
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+      "description": "Pseudonymous user id. Never an email, name or phone number."
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+      "description": "Stable pseudonymous id of the producing device."
+    },
+    "device_type": {
+      "enum": [
+        "phone",
+        "desktop",
+        "watch",
+        "watch_virtual"
+      ],
+      "description": "watch_virtual = simulated watch produced by simulator/."
+    },
+    "source": {
+      "enum": [
+        "keyboard",
+        "gait",
+        "gps",
+        "sleep",
+        "activity",
+        "screen"
+      ]
+    },
+    "metric": {
+      "enum": [
+        "hold_time_median_ms",
+        "flight_time_median_ms",
+        "flight_time_iqr_ms",
+        "backspace_rate",
+        "keystrokes_count",
+        "cadence_spm",
+        "step_interval_cv",
+        "walking_minutes",
+        "max_distance_home_km",
+        "unique_places",
+        "time_at_home_ratio",
+        "radius_of_gyration_km",
+        "sleep_duration_min",
+        "sleep_onset_minutes_from_midnight",
+        "wake_minutes_from_midnight",
+        "sleep_regularity",
+        "steps",
+        "active_minutes",
+        "m10_activity",
+        "relative_amplitude",
+        "night_screen_minutes",
+        "daily_sessions"
+      ]
+    },
+    "value": {
+      "type": "number"
+    },
+    "unit": {
+      "enum": [
+        "count",
+        "index",
+        "km",
+        "min",
+        "ms",
+        "ratio",
+        "steps_per_hour",
+        "steps_per_min"
+      ],
+      "description": "Must equal the unit listed for the metric in the catalogue."
+    },
+    "window": {
+      "enum": [
+        "hour",
+        "day"
+      ]
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Device-local calendar date (YYYY-MM-DD)."
+    },
+    "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23,
+      "description": "Device-local hour (0-23) the window starts at. Only for window=hour."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 / RFC 3339 timestamp with offset, when the aggregate was computed."
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "hour is required for window=hour and forbidden for window=day.",
+      "if": {
+        "properties": {
+          "window": {
+            "const": "hour"
+          }
+        },
+        "required": [
+          "window"
+        ]
+      },
+      "then": {
+        "required": [
+          "hour"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "hour"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "Desktop devices (Chrome extension) only produce keyboard metrics.",
+      "if": {
+        "properties": {
+          "device_type": {
+            "const": "desktop"
+          }
+        },
+        "required": [
+          "device_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "keyboard"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Watches (real or simulated) only produce sleep and activity metrics.",
+      "if": {
+        "properties": {
+          "device_type": {
+            "enum": [
+              "watch",
+              "watch_virtual"
+            ]
+          }
+        },
+        "required": [
+          "device_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "enum": [
+              "sleep",
+              "activity"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "hold_time_median_ms"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "keyboard"
+          },
+          "unit": {
+            "const": "ms"
+          },
+          "window": {
+            "enum": [
+              "hour",
+              "day"
+            ]
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 5000
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "flight_time_median_ms"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "keyboard"
+          },
+          "unit": {
+            "const": "ms"
+          },
+          "window": {
+            "enum": [
+              "hour",
+              "day"
+            ]
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "flight_time_iqr_ms"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "keyboard"
+          },
+          "unit": {
+            "const": "ms"
+          },
+          "window": {
+            "enum": [
+              "hour",
+              "day"
+            ]
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "backspace_rate"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "keyboard"
+          },
+          "unit": {
+            "const": "ratio"
+          },
+          "window": {
+            "enum": [
+              "hour",
+              "day"
+            ]
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "keystrokes_count"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "keyboard"
+          },
+          "unit": {
+            "const": "count"
+          },
+          "window": {
+            "enum": [
+              "hour",
+              "day"
+            ]
+          },
+          "value": {
+            "minimum": 0,
+            "multipleOf": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "cadence_spm"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gait"
+          },
+          "unit": {
+            "const": "steps_per_min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 300
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "step_interval_cv"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gait"
+          },
+          "unit": {
+            "const": "ratio"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "walking_minutes"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gait"
+          },
+          "unit": {
+            "const": "min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1440
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "max_distance_home_km"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gps"
+          },
+          "unit": {
+            "const": "km"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "unique_places"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gps"
+          },
+          "unit": {
+            "const": "count"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "multipleOf": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "time_at_home_ratio"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gps"
+          },
+          "unit": {
+            "const": "ratio"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "radius_of_gyration_km"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gps"
+          },
+          "unit": {
+            "const": "km"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "sleep_duration_min"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "sleep"
+          },
+          "unit": {
+            "const": "min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1440
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "sleep_onset_minutes_from_midnight"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "sleep"
+          },
+          "unit": {
+            "const": "min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": -720,
+            "maximum": 720
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "wake_minutes_from_midnight"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "sleep"
+          },
+          "unit": {
+            "const": "min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1440
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "sleep_regularity"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "sleep"
+          },
+          "unit": {
+            "const": "index"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "steps"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "activity"
+          },
+          "unit": {
+            "const": "count"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "multipleOf": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "active_minutes"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "activity"
+          },
+          "unit": {
+            "const": "min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1440
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "m10_activity"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "activity"
+          },
+          "unit": {
+            "const": "steps_per_hour"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "relative_amplitude"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "activity"
+          },
+          "unit": {
+            "const": "ratio"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "night_screen_minutes"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "screen"
+          },
+          "unit": {
+            "const": "min"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 300
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric": {
+            "const": "daily_sessions"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "screen"
+          },
+          "unit": {
+            "const": "count"
+          },
+          "window": {
+            "const": "day"
+          },
+          "value": {
+            "minimum": 0,
+            "multipleOf": 1
+          }
+        }
+      }
+    }
+  ]
+}
