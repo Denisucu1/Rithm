@@ -37,6 +37,7 @@ class UploaderTest {
     private class InMemoryStore : MetricQueueStore {
         val rows = linkedMapOf<String, QueuedMetric>()
         override suspend fun upsert(rows: List<QueuedMetric>) { rows.forEach { this.rows[it.identity] = it } }
+        override suspend fun existing(identities: List<String>) = identities.mapNotNull { rows[it] }
         override suspend fun pending(limit: Int) = rows.values.filter { it.state == UploadState.PENDING }.take(limit)
         override suspend fun setState(rows: List<QueuedMetric>, state: Int) {
             rows.forEach { r -> this.rows[r.identity] = this.rows.getValue(r.identity).copy(state = state) }

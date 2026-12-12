@@ -155,4 +155,37 @@
 
     <string name="settings_connection_title">Connection (for the team)</string>
     <string name="settings_connection_body">Filled in once by whoever sets up the phone. You do not need to change these.</string>
+    <string name="settings_language_title">App language</string>
+    <string name="settings_language_system">Same as the phone</string>
+    <string name="status_sending">Sending the data now…</string>
+    <string name="tab_walk">Walking</string>
+    <string name="walk_title">Walking</string>
+    <string name="walk_intro">Walk a few steps with the phone in your pocket or hand. Ritm shows your pace and how even your steps are; it keeps only summaries.</string>
+
+    <string name="setup_title">What Ritm can notice</string>
+    <string name="setup_intro">Ritm works best with a few kinds of access. You decide: each one can be given now or later in Settings.</string>
+    <string name="setup_privacy">Ritm never sends your locations, only daily summaries such as how far from home you went. You can change these choices at any time.</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_later">Not now</string>
+    <string name="access_walking">Walking and steps</string>
+    <string name="access_walking_body">Physical activity: counts steps and your walking pace.</string>
+    <string name="access_outings">Going out</string>
+    <string name="access_outings_body">Location, also in the background: how often you go out and how far. Locations stay on the phone.</string>
+    <string name="access_watch">Sleep and steps from a watch</string>
+    <string name="access_watch_body">Health Connect: reads sleep and steps if you wear a watch.</string>
+    <string name="access_phone">Phone use</string>
+    <string name="access_phone_body">Usage access: when the screen is on, especially at night. Not which apps or what is on screen.</string>
+    <string name="access_allow">Give access</string>
+    <string name="access_open_usage">Open the setting for phone use</string>
+    <string name="access_granted">Allowed</string>
+    <string name="access_missing">Not allowed yet</string>
+
+    <string name="settings_sensors_title">What Ritm can notice</string>
+    <string name="settings_sensors_body">Each kind of access can be given or taken back at any time.</string>
+    <string name="demo_title">Presentation</string>
+    <string name="demo_mode">Demo mode (example data)</string>
+    <string name="demo_mode_body">Daily signals come from example data instead of the sensors, for presentations before any day has been measured.</string>
+    <string name="demo_open_watch">Open the virtual watch</string>
+    <string name="demo_watch_missing">The Ritm virtual watch app is not installed on this phone.</string>
+    <string name="access_all_given">Everything is allowed</string>
 </resources>

@@ -41,6 +41,9 @@ interface QueuedMetricDao {
     @Upsert
     suspend fun upsert(rows: List<QueuedMetric>)
 
+    @Query("SELECT * FROM queued_metric WHERE identity IN (:identities)")
+    suspend fun byIdentity(identities: List<String>): List<QueuedMetric>
+
     @Query("SELECT * FROM queued_metric WHERE state = 0 ORDER BY updatedAtMs LIMIT :limit")
     suspend fun pending(limit: Int): List<QueuedMetric>
 

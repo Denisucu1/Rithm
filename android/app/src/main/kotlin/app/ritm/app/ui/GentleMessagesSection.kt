@@ -49,7 +49,7 @@ fun GentleMessagesSection() {
         OutlinedButton(onClick = {
             ensurePermission()
             val sample = GentleNotifier.sample()
-            messages.receive(sample)
+            messages.showSample(sample)
             GentleNotifier.post(context, sample)
         }) { Text(stringResource(R.string.messages_preview)) }
     }

@@ -33,9 +33,17 @@ class MessageStore(context: Context) {
         _enabled.value = on
     }
 
+    /** A new alert from the backend: shown once, then remembered so it is not shown again. */
     fun receive(message: GentleMessage) {
+        prefs.edit().putString(KEY_LAST_ALERT, message.alertId).apply()
+        showPending(message)
+    }
+
+    /** The "show an example" message: shown like a real one, but the last real alert is kept. */
+    fun showSample(message: GentleMessage) = showPending(message)
+
+    private fun showPending(message: GentleMessage) {
         prefs.edit()
-            .putString(KEY_LAST_ALERT, message.alertId)
             .putString(KEY_PENDING_ID, message.alertId)
             .putString(KEY_PENDING_DATE, message.asOfDate)
             .putString(KEY_PENDING_AREAS, message.areas.joinToString(","))

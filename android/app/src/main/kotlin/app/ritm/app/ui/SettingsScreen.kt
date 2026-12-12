@@ -55,6 +55,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+
+        LanguageSection()
         Text(stringResource(R.string.settings_connection_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_connection_body), style = MaterialTheme.typography.bodySmall)
 
@@ -100,6 +102,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         KeyboardSetupSection()
 
         GentleMessagesSection()
+
+        Text(stringResource(R.string.settings_sensors_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.settings_sensors_body), style = MaterialTheme.typography.bodySmall)
+        SensorAccessCard()
+
+        DemoSection()
 
         Text(stringResource(R.string.settings_withdraw_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_withdraw_body), style = MaterialTheme.typography.bodySmall)

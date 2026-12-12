@@ -3,6 +3,21 @@ package app.ritm.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.TextButton
@@ -12,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import app.ritm.app.settings.SyncKind
 import app.ritm.app.settings.SyncStatus
 import java.time.Instant
@@ -59,10 +76,14 @@ fun TodayScreen(modifier: Modifier = Modifier) {
     val today = remember { LocalDate.now() }
     val dao = graph.database.queuedMetricDao()
 
-    val todayRows by dao.observeForDate(today.toString()).collectAsStateWithLifecycle(emptyList())
-    val yesterdayRows by dao.observeForDate(today.minusDays(1).toString()).collectAsStateWithLifecycle(emptyList())
+    // null until the database answers, so a cold start does not flash "Nothing collected yet".
+    val todayRows by dao.observeForDate(today.toString()).collectAsStateWithLifecycle(null)
+    val yesterdayRows by dao.observeForDate(today.minusDays(1).toString()).collectAsStateWithLifecycle(null)
     val pending by dao.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by graph.settings.syncStatus.collectAsStateWithLifecycle()
+    val syncWork by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(SyncScheduler.NOW) }
+        .collectAsStateWithLifecycle(emptyList())
+    val syncing = syncWork.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val pendingMessage by graph.messages.pending.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
@@ -75,6 +96,11 @@ fun TodayScreen(modifier: Modifier = Modifier) {
         item {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.today_title), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Text(stringResource(R.string.today_purpose), style = MaterialTheme.typography.bodyMedium)
                 pendingMessage?.let {
                     Card(
@@ -91,7 +117,7 @@ fun TodayScreen(modifier: Modifier = Modifier) {
                 if (!settings.readyToCollect) {
                     Text(stringResource(R.string.today_setup_needed), color = MaterialTheme.colorScheme.error)
                 }
-                SyncStatusCard(pending = pending, sync = sync)
+                SyncStatusCard(pending = pending, sync = sync, syncing = syncing)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { SyncScheduler.syncNow(context) }) { Text(stringResource(R.string.today_sync_now)) }
                     OutlinedButton(
@@ -114,7 +140,7 @@ fun TodayScreen(modifier: Modifier = Modifier) {
         }
         if (showDetails) {
             item { Text(stringResource(R.string.today_details_note), style = MaterialTheme.typography.bodySmall) }
-            items(todayRows + yesterdayRows, key = { it.identity }) { MetricRow(it) }
+            items(todayRows.orEmpty() + yesterdayRows.orEmpty(), key = { it.identity }) { MetricRow(it) }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -122,12 +148,22 @@ fun TodayScreen(modifier: Modifier = Modifier) {
 
 /** One sentence about what is waiting, one about the last attempt, in plain words. */
 @Composable
-private fun SyncStatusCard(pending: Int, sync: SyncStatus?) {
+private fun SyncStatusCard(pending: Int, sync: SyncStatus?, syncing: Boolean) {
+    val icon = when {
+        syncing -> Icons.Outlined.CloudUpload
+        pending == 0 -> Icons.Outlined.CloudDone
+        else -> Icons.Outlined.Schedule
+    }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (pending == 0) stringResource(R.string.status_all_sent)
-                else pluralStringResource(R.plurals.status_waiting, pending, pending),
+                when {
+                    syncing -> stringResource(R.string.status_sending)
+                    pending == 0 -> stringResource(R.string.status_all_sent)
+                    else -> pluralStringResource(R.plurals.status_waiting, pending, pending)
+                },
                 style = MaterialTheme.typography.bodyLarge,
             )
             val outcome = when (sync?.kind) {
@@ -144,6 +180,7 @@ private fun SyncStatusCard(pending: Int, sync: SyncStatus?) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        }
     }
 }
 
@@ -158,10 +195,11 @@ private fun whenText(epochMs: Long): String {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int, rows: List<QueuedMetric>, locale: Locale) {
+private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int, rows: List<QueuedMetric>?, locale: Locale) {
     item {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
     }
+    if (rows == null) return // still loading
     val areas = FriendlyMetrics.day(rows, locale)
     if (areas.isEmpty()) {
         item { Text(stringResource(R.string.today_empty), style = MaterialTheme.typography.bodyMedium) }
@@ -175,7 +213,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int
 private fun AreaCard(area: Area, rows: List<FriendlyRow>) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(area.title), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(areaIcon(area), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                Text(stringResource(area.title), style = MaterialTheme.typography.titleMedium)
+            }
             rows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(row.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -184,6 +225,15 @@ private fun AreaCard(area: Area, rows: List<FriendlyRow>) {
             }
         }
     }
+}
+
+private fun areaIcon(area: Area): ImageVector = when (area) {
+    Area.TYPING -> Icons.Outlined.Keyboard
+    Area.WALKING -> Icons.AutoMirrored.Outlined.DirectionsWalk
+    Area.OUTINGS -> Icons.Outlined.Place
+    Area.SLEEP -> Icons.Outlined.Bedtime
+    Area.ACTIVITY -> Icons.Outlined.DirectionsRun
+    Area.PHONE -> Icons.Outlined.Smartphone
 }
 
 @Composable

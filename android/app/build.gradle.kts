@@ -25,6 +25,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Lists the app's languages (values, values-ro) for Android 13+ "App language" settings.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -51,17 +56,19 @@ androidComponents {
 dependencies {
     implementation(project(":core"))
     implementation(project(":keyboard"))
-    // Real sensors arrive with feat/sensors; until then the app uses FakeSensorRepository.
-    if (findProject(":sensors") != null) implementation(project(":sensors"))
+    // Daily signals (gait, GPS, sleep, activity, screen) from android/sensors (Person 2).
+    implementation(project(":sensors"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.room.runtime)

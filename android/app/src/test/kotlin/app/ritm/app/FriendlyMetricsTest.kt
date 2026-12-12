@@ -15,10 +15,19 @@ class FriendlyMetricsTest {
     private val ro = Locale.forLanguageTag("ro-RO")
     private val en = Locale.US
 
-    private fun row(metric: String, source: String, value: Double, hour: Int? = null) = QueuedMetric(
-        identity = "$metric|$hour", json = "{}", date = "2026-12-11", hour = hour, source = source,
-        metric = metric, value = value, state = UploadState.PENDING, updatedAtMs = 0,
+    private fun row(metric: String, source: String, value: Double, hour: Int? = null, at: Long = 0, device: String = "d") = QueuedMetric(
+        identity = "$device|$metric|$hour", json = "{}", date = "2026-12-11", hour = hour, source = source,
+        metric = metric, value = value, state = UploadState.PENDING, updatedAtMs = at,
     )
+
+    @Test
+    fun `the most recent reading of a daily metric is shown`() {
+        val rows = listOf(
+            row("steps", "activity", 6840.0, at = 100, device = "phone-demo-watch"),
+            row("steps", "activity", 1932.0, at = 200, device = "phone-vwatch"),
+        )
+        assertEquals("1,932", FriendlyMetrics.plain(FriendlyMetrics.day(rows, en).getValue(Area.ACTIVITY).single().value))
+    }
 
     @Test
     fun `every catalogue metric gets a label in its own area`() {

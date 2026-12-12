@@ -117,8 +117,9 @@ object FriendlyMetrics {
                 }
             }
         }
-        // Daily rows: one value per metric (a watch row and a phone row never both exist after source priority).
-        daily.forEach { values.putIfAbsent(it.metric, it.value) }
+        // Daily rows: one value per metric. The sensors already apply source priority within a
+        // reading; across readings (or demo vs real data) the most recent one is shown.
+        daily.groupBy { it.metric }.forEach { (metric, list) -> values[metric] = list.maxBy { it.updatedAtMs }.value }
 
         val sourceOf = rows.associate { it.metric to it.source }
         return Area.entries.associateWith { area ->

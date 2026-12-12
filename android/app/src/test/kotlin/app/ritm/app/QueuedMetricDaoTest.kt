@@ -83,4 +83,25 @@ class QueuedMetricDaoTest {
         store.setState(batch, UploadState.SENT)
         assertEquals(listOf(12.0), store.pending(1000).map { it.value })
     }
+
+    @Test
+    fun `re-queuing an unchanged value keeps it sent, a changed value is pending again`() = runTest {
+        var now = 1_000L
+        val queue = app.ritm.app.data.MetricQueue(store) { now }
+        val metric = app.ritm.core.contract.Metric(
+            userId = "test-user-1", deviceId = "phone-test", deviceType = app.ritm.core.contract.DeviceType.PHONE,
+            source = app.ritm.core.contract.Source.ACTIVITY, metric = app.ritm.core.contract.MetricName.STEPS,
+            value = 6840.0, unit = "count", window = app.ritm.core.contract.Window.DAY,
+            date = java.time.LocalDate.of(2026, 12, 11), createdAt = java.time.Instant.EPOCH,
+        )
+        queue.enqueue(listOf(metric))
+        store.setState(store.pending(1000), UploadState.SENT)
+
+        now = 2_000L
+        queue.enqueue(listOf(metric.copy(createdAt = java.time.Instant.ofEpochSecond(99)))) // same value, read again
+        assertEquals(0, db.queuedMetricDao().observePendingCount().first())
+
+        queue.enqueue(listOf(metric.copy(value = 7000.0)))
+        assertEquals(listOf(7000.0), store.pending(1000).map { it.value })
+    }
 }
