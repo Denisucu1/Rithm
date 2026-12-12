@@ -66,7 +66,8 @@ class SleepActivityCollector(
 
     private suspend fun watchActivity(date: LocalDate): List<Metric> {
         val watch = health?.watchActivity(date) ?: return emptyList()
-        val day = ActivityMath.fromHourly(watch.hourly, watch.perMinute)
+        val day = watch.hourly?.let { ActivityMath.fromHourly(it, watch.perMinute) }
+            ?: ActivityMath.totalOnly(watch.total)
         return activityRows(day, date, watch.deviceType)
     }
 

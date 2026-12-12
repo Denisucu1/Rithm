@@ -39,6 +39,9 @@ object ActivityMath {
         )
     }
 
+    /** Only the daily total is known (coarse records): the intraday metrics are omitted. */
+    fun totalOnly(steps: Double): ActivityDay = ActivityDay(steps, null, null, null)
+
     private fun windowMean(hourly: DoubleArray, width: Int, max: Boolean): Double {
         require(hourly.size >= width)
         val sums = (0..hourly.size - width).map { start -> (start until start + width).sumOf { hourly[it] } }

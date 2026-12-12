@@ -11,6 +11,8 @@ import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import app.ritm.core.contract.DeviceType
+import app.ritm.sensors.activity.StepResolution
+import app.ritm.sensors.activity.StepSpan
 import app.ritm.sensors.permissions.SensorPermissions
 import app.ritm.sensors.sleep.SleepEpisode
 import java.time.Duration
@@ -18,11 +20,29 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Watch steps of one day, already aggregated by Health Connect (no double counting). */
-class WatchActivity(val deviceType: DeviceType, val hourly: DoubleArray, val perMinute: DoubleArray)
+/**
+ * Watch steps of one day, already aggregated by Health Connect (no double counting).
+ * [hourly] and [perMinute] are null when the records are too coarse (see [StepResolution]).
+ */
+class WatchActivity(
+    val deviceType: DeviceType,
+    val total: Double,
+    val hourly: DoubleArray?,
+    val perMinute: DoubleArray?,
+)
 
-/** Reads watch sleep and steps (real or simulated) from Health Connect. */
-class HealthConnectSource(private val context: Context, private val zone: ZoneId) {
+/**
+ * Reads watch sleep and steps (real or simulated) from Health Connect.
+ *
+ * @param watchTypes the watch device types to use, in priority order. The default follows the
+ * contract (a real watch wins over the virtual one); `listOf(WATCH_VIRTUAL)` is for demos with
+ * simulator/ on a phone that also has a real watch.
+ */
+class HealthConnectSource(
+    private val context: Context,
+    private val zone: ZoneId,
+    private val watchTypes: List<DeviceType> = listOf(DeviceType.WATCH, DeviceType.WATCH_VIRTUAL),
+) {
 
     private val client: HealthConnectClient? by lazy {
         if (SensorPermissions.isHealthConnectAvailable(context)) HealthConnectClient.getOrCreate(context) else null
@@ -40,6 +60,7 @@ class HealthConnectSource(private val context: Context, private val zone: ZoneId
         val records = readAll(c, ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(from, to)))
         return records.mapNotNull { r ->
             val type = WatchOrigin.classify(r.metadata.dataOrigin.packageName, r.metadata.device?.type == Device.TYPE_PHONE)
+                ?.takeIf { it in watchTypes }
                 ?: return@mapNotNull null
             type to SleepEpisode(r.startTime.toEpochMilli(), r.endTime.toEpochMilli(), asleepMinutes(r))
         }.groupBy({ it.first }, { it.second })
@@ -56,16 +77,20 @@ class HealthConnectSource(private val context: Context, private val zone: ZoneId
         val records = readAll(c, ReadRecordsRequest(StepsRecord::class, TimeRangeFilter.between(start, end)))
         val byType = records.mapNotNull { r ->
             WatchOrigin.classify(r.metadata.dataOrigin.packageName, r.metadata.device?.type == Device.TYPE_PHONE)
-                ?.let { it to r.metadata.dataOrigin.packageName }
+                ?.takeIf { it in watchTypes }
+                ?.let { it to r }
         }.groupBy({ it.first }, { it.second })
-        val type = listOf(DeviceType.WATCH, DeviceType.WATCH_VIRTUAL).firstOrNull { byType[it].orEmpty().isNotEmpty() }
-            ?: return null
-        val origins = byType.getValue(type).toSet().map { DataOrigin(it) }.toSet()
+        val type = watchTypes.firstOrNull { byType[it].orEmpty().isNotEmpty() } ?: return null
+        val chosen = byType.getValue(type)
+        val origins = chosen.map { DataOrigin(it.metadata.dataOrigin.packageName) }.toSet()
 
         val hourly = buckets(c, start, end, Duration.ofHours(1), origins, 24)
+        val total = hourly.sum()
+        if (total <= 0.0) return null
+        val spans = chosen.map { StepSpan(Duration.between(it.startTime, it.endTime).toMillis(), it.count) }
+        if (!StepResolution.isIntraday(spans)) return WatchActivity(type, total, null, null)
         val perMinute = buckets(c, start, end, Duration.ofMinutes(1), origins, 1440)
-        if (hourly.sum() <= 0.0) return null
-        return WatchActivity(type, hourly, perMinute)
+        return WatchActivity(type, total, hourly, perMinute)
     }
 
     private suspend fun buckets(
