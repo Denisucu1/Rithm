@@ -68,10 +68,6 @@ pnpm-debug.log*
 .parcel-cache/
 *.tsbuildinfo
 
-# ---------- Chrome extension packaging ----------
-*.crx
-extension/*.zip
-
 # ---------- Local data ----------
 *.db
 *.sqlite

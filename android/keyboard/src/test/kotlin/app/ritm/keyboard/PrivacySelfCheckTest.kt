@@ -18,8 +18,8 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 
 /**
- * Privacy self-check (docs/contract.md section 8, rule 1): fails if a keyboard or extension code
- * path could store, log or send a key value or a character.
+ * Privacy self-check (docs/contract.md section 8, rule 1): fails if a keyboard code path could
+ * store, log or send a key value or a character.
  */
 class PrivacySelfCheckTest {
 
@@ -88,19 +88,6 @@ class PrivacySelfCheckTest {
         assertTrue("logging in keyboard module: $offenders", offenders.isEmpty())
     }
 
-    @Test
-    fun `extension content script reads the key only inside its in-memory helpers`() {
-        val content = File(repoRoot, "extension/src/content.ts").readText()
-        val rest = removeFunctions(content, listOf("pressToken", "isBackspaceEvent", "isModifierEvent"))
-        val keyReads = Regex("""\.(key|code|keyCode|which|charCode|data|value|textContent|innerText)\b|console\.""")
-        val offenders = rest.lines().filterNot { it.trim().startsWith("//") }.filter { keyReads.containsMatchIn(it) }
-        assertTrue("extension reads key or text outside helpers: $offenders", offenders.isEmpty())
-        assertEquals(
-            listOf("batch.push({ d: press.down, u: now(), b: press.backspace });"),
-            Regex("""batch\.push\(.*\);""").findAll(content).map { it.value }.toList(),
-        )
-    }
-
     // ---- 3. Behaviour: what leaves the recorder is numbers only ----
 
     @Test
@@ -136,20 +123,4 @@ class PrivacySelfCheckTest {
 
     private fun codeLines(f: File) = f.readLines().map { it.trim() }
         .filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/**") || it.startsWith("import ") || it.startsWith("package ") }
-
-    private fun removeFunctions(src: String, names: List<String>): String {
-        var out = src
-        for (name in names) {
-            val start = out.indexOf("function $name(")
-            require(start >= 0) { "helper $name not found" }
-            var i = out.indexOf('{', start)
-            var depth = 0
-            while (i < out.length) {
-                if (out[i] == '{') depth++ else if (out[i] == '}' && --depth == 0) break
-                i++
-            }
-            out = out.removeRange(start, i + 1)
-        }
-        return out
-    }
 }

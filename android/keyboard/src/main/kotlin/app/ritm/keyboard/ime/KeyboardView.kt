@@ -106,8 +106,7 @@ class KeyboardView(
             popup = AlternatesPopup(key, alternates.map(::caseOf)).also { it.show() }
             key.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
-        // Only keys that type or delete are timed; Shift and layer switches are not typing rhythm
-        // (the Chrome extension skips modifier keys the same way).
+        // Only keys that type or delete are timed; Shift and layer switches are not typing rhythm.
         val timed = spec.action !is KeyAction.Shift && spec.action !is KeyAction.ToSymbols &&
             spec.action !is KeyAction.ToLetters
         val repeat = object : Runnable {

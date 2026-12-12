@@ -3,7 +3,7 @@
     python -m ml.simulate --days 90 --scenario decline --start-decline 45 --out file.json
 
 Produces metrics valid against docs/schema/metric.json for every source, for one synthetic user
-with a phone, a desktop (Chrome extension) and a simulated watch (`watch_virtual`). Values follow
+with a phone, a desktop computer (keyboard metrics only) and a simulated watch (`watch_virtual`). Values follow
 weekday/weekend patterns with personal level offsets and day-to-day noise.
 
 Scenarios (day numbers are 0-based; `--start-decline` is the event day for every scenario):

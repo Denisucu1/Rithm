@@ -39,8 +39,8 @@ What works:
   returns no identity (no consent, paused or no user id).
 - Tests: `./gradlew :keyboard:testDebugUnitTest`. These cover aggregation with synthetic streams,
   hour bucketing, the password rules, and `PrivacySelfCheckTest`. The self-check fails if a
-  recording class can hold text, if the timing channel receives anything but timings, if the
-  module logs, or if the extension reads the key outside its helpers.
+  recording class can hold text, if the timing channel receives anything but timings, or if the
+  module logs.
 
 Known limitations:
 - The current hour is kept in memory and sent as a snapshot (on hide and before each upload). If
