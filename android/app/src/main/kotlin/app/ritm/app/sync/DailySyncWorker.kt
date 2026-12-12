@@ -13,11 +13,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.ritm.app.api.RitmApiFactory
 import app.ritm.app.appGraph
+import app.ritm.keyboard.RitmKeyboard
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /**
- * Daily job: queue yesterday's sensor metrics, then upload everything pending.
+ * Daily job: queue yesterday's sensor metrics and the keyboard's hourly metrics, then upload
+ * everything pending.
  * Runs only with consent and a configured identity; otherwise it does nothing.
  */
 class DailySyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -29,6 +31,7 @@ class DailySyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
         val yesterday = LocalDate.now().minusDays(1)
         graph.queue.enqueue(graph.sensors.getDailyMetrics(yesterday))
+        RitmKeyboard.flushNow()
 
         if (!settings.readyToUpload) {
             graph.settings.recordSync("Not uploaded: backend URL or API key missing")

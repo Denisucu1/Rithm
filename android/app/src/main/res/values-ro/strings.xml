@@ -45,6 +45,10 @@
     <string name="settings_saved">Salvat</string>
     <string name="settings_pause">Oprește temporar colectarea</string>
     <string name="settings_keyboard_title">Tastatura Ritm</string>
+    <string name="settings_keyboard_enabled">Activată. Se măsoară doar timpii apăsărilor; parolele sunt ignorate.</string>
+    <string name="settings_keyboard_disabled">Încă neactivată. Pornește \"Ritm keyboard\", apoi alege-o.</string>
+    <string name="settings_keyboard_enable">Activează tastatura</string>
+    <string name="settings_keyboard_choose">Alege tastatura</string>
     <string name="settings_withdraw_title">Retrage acordul</string>
     <string name="settings_withdraw_body">Oprește colectarea și șterge toate valorile care încă așteaptă pe telefon.</string>
     <string name="settings_withdraw_button">Retrage acordul și șterge</string>

@@ -47,6 +47,10 @@
     <string name="settings_saved">Saved</string>
     <string name="settings_pause">Pause collection</string>
     <string name="settings_keyboard_title">Ritm keyboard</string>
+    <string name="settings_keyboard_enabled">Enabled. Only key timings are measured; passwords are ignored.</string>
+    <string name="settings_keyboard_disabled">Not enabled yet. Turn on \"Ritm keyboard\", then choose it.</string>
+    <string name="settings_keyboard_enable">Enable keyboard</string>
+    <string name="settings_keyboard_choose">Choose keyboard</string>
     <string name="settings_withdraw_title">Withdraw consent</string>
     <string name="settings_withdraw_body">Stops collection and deletes every metric still waiting on this phone.</string>
     <string name="settings_withdraw_button">Withdraw consent and delete</string>

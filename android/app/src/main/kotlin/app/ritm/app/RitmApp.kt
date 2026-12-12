@@ -8,7 +8,11 @@ import app.ritm.app.data.RoomMetricQueueStore
 import app.ritm.app.sensors.FakeSensorRepository
 import app.ritm.app.settings.SettingsStore
 import app.ritm.app.sync.SyncScheduler
+import app.ritm.core.contract.Metric
 import app.ritm.core.contract.SensorRepository
+import app.ritm.keyboard.KeyboardHost
+import app.ritm.keyboard.RitmKeyboard
+import app.ritm.keyboard.timing.KeyboardIdentity
 
 class RitmApp : Application() {
     lateinit var graph: AppGraph
@@ -37,6 +41,13 @@ class AppGraph(private val app: Application) {
     )
 
     fun onStart() {
+        // The IME runs in this process; it records only while the host returns an identity.
+        RitmKeyboard.host = object : KeyboardHost {
+            override fun identity(): KeyboardIdentity? =
+                settings.current.takeIf { it.readyToCollect }?.let { KeyboardIdentity(it.userId, it.deviceId) }
+
+            override suspend fun deliver(metrics: List<Metric>) = queue.enqueue(metrics)
+        }
         if (settings.current.consentGiven) SyncScheduler.scheduleDaily(app)
     }
 }

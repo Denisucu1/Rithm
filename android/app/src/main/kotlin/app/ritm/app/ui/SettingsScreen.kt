@@ -34,6 +34,7 @@ import app.ritm.app.R
 import app.ritm.app.appGraph
 import app.ritm.app.settings.Settings
 import app.ritm.app.sync.SyncScheduler
+import app.ritm.keyboard.RitmKeyboard
 import kotlinx.coroutines.launch
 
 @Composable
@@ -101,6 +102,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         OutlinedButton(onClick = {
             scope.launch {
                 SyncScheduler.cancelAll(context)
+                RitmKeyboard.clear()
                 graph.database.queuedMetricDao().clear()
                 graph.settings.update { it.copy(consentGiven = false) }
             }
