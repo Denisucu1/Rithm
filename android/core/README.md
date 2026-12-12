@@ -19,3 +19,13 @@ Shared Kotlin types used by every Android module. No Android UI, no sensors.
   rules, plus one that round-trips `docs/examples/metrics_sample.json`.
 
 Anything inside `contract/` changes only on `main`, by Person 4.
+
+## Status (feat/keyboard)
+
+- `build.gradle.kts`: Android library, exposes kotlinx.serialization.
+- `app.ritm.core.json.MetricJson`: `Metric` <-> snake_case JSON of the schema (counts written as
+  whole numbers, `created_at` as a UTC instant, offsets accepted on input, unknown fields rejected),
+  plus `Metric.identityKey()` (the upsert identity).
+- Tests: every `MetricName` serialises to an object that validates against
+  `docs/schema/metric.json` (networknt validator, formats asserted), and
+  `docs/examples/metrics_sample.json` round-trips. Run: `./gradlew :core:testDebugUnitTest`.
