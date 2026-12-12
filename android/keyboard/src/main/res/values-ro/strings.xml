@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="ritm_keyboard_name">Tastatura Ritm</string>
-    <string name="ritm_keyboard_subtype_ro">Română (QWERTY)</string>
-    <string name="ritm_keyboard_subtype_en">Engleză (QWERTY)</string>
-    <string name="ritm_accessibility_label">Ritm, ritmul tastării (tastatura obișnuită)</string>
-    <string name="ritm_accessibility_description">Prototip. Măsoară ritmul tastării cât folosești tastatura ta obișnuită: doar momentul în care se adaugă sau se șterge un caracter, niciodată care. Ritm nu citește niciodată ce scrii, ignoră câmpurile de parolă și nu citește ecranul. Măsurătorile rămân pe acest telefon. Ritm semnalează schimbări și recomandă un consult.</string>
-</resources>

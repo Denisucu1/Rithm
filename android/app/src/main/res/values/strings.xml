@@ -68,12 +68,4 @@
     <string name="typing_legend_backspace">backspace</string>
     <string name="typing_practice_label">Type here with the Ritm keyboard</string>
     <string name="typing_privacy_note">Ritm never sees the letters you type here or anywhere else; it only measures when keys go down and up.</string>
-    <string name="usual_keyboard_title">Usual keyboard (prototype)</string>
-    <string name="usual_keyboard_body">Measure typing rhythm while you keep using your usual keyboard, such as Gboard. Less precise than the Ritm keyboard (no hold time). Android will warn that Ritm can see screen content: Ritm only uses the moment a character is added or deleted, never which one, and does not read the screen. Measurements stay on this phone for now.</string>
-    <string name="usual_keyboard_on">On: turned on in Accessibility.</string>
-    <string name="usual_keyboard_off">Off. To turn it on: Accessibility → Ritm typing rhythm. On some phones you first need to allow restricted settings in Ritm\'s app info.</string>
-    <string name="usual_keyboard_open_settings">Open Accessibility settings</string>
-    <string name="usual_card_title">Usual keyboard, last 60 s (prototype)</string>
-    <string name="usual_card_interval">Time between keys (median)</string>
-    <string name="usual_card_note">Measured from text changes, not uploaded. Suggestions, swipe typing and paste are skipped.</string>
 </resources>

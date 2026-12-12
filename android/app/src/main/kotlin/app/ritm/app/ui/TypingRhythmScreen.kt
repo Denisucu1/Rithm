@@ -32,8 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ritm.app.R
 import app.ritm.app.appGraph
 import app.ritm.keyboard.RitmKeyboard
-import app.ritm.keyboard.system.SystemTyping
-import app.ritm.keyboard.system.SystemTypingAggregate
 import app.ritm.keyboard.timing.KeystrokeAggregator
 import app.ritm.keyboard.timing.KeystrokeEvent
 import app.ritm.keyboard.timing.TypingAggregate
@@ -57,14 +55,12 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
     var events by remember { mutableStateOf<List<KeystrokeEvent>>(emptyList()) }
     var now by remember { mutableLongStateOf(0L) }
     var practice by remember { mutableStateOf("") }
-    var usual by remember { mutableStateOf<SystemTypingAggregate?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
             events = RitmKeyboard.liveEvents()
             aggregate = RitmKeyboard.liveAggregate()
             now = RitmKeyboard.uptimeNowMs()
-            usual = SystemTyping.liveAggregate()
             delay(250)
         }
     }
@@ -105,8 +101,6 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        if (usual != null || isUsualKeyboardServiceEnabled(LocalContext.current)) UsualKeyboardCard(usual)
-
         OutlinedTextField(
             value = practice,
             onValueChange = { practice = it },
@@ -114,25 +108,6 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().height(140.dp),
         )
         Text(stringResource(R.string.typing_privacy_note), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-/** PROTOTYPE: rhythm measured with the phone's own keyboard; shown here only, never uploaded. */
-@Composable
-private fun UsualKeyboardCard(a: SystemTypingAggregate?) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.usual_card_title), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                StatTile(stringResource(R.string.usual_card_interval), a?.intervalMedianMs?.let { ms(it) }, FlightColor, Modifier.weight(1f))
-                StatTile(
-                    stringResource(R.string.typing_backspace),
-                    a?.let { "%.0f %%".format(Locale.ROOT, it.deletionRate * 100) }, BackspaceColor, Modifier.weight(1f),
-                )
-                StatTile(stringResource(R.string.typing_keystrokes), a?.keystrokes?.toString() ?: "0", Color.DarkGray, Modifier.weight(1f))
-            }
-            Text(stringResource(R.string.usual_card_note), style = MaterialTheme.typography.bodySmall)
-        }
     }
 }
 

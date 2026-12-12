@@ -3,6 +3,4 @@
     <string name="ritm_keyboard_name">Ritm keyboard</string>
     <string name="ritm_keyboard_subtype_ro">Romanian (QWERTY)</string>
     <string name="ritm_keyboard_subtype_en">English (QWERTY)</string>
-    <string name="ritm_accessibility_label">Ritm typing rhythm (usual keyboard)</string>
-    <string name="ritm_accessibility_description">Prototype. Measures typing rhythm while you use your usual keyboard: only when a character is added or deleted, never which one. Ritm never reads what you type, ignores password fields and does not read the screen. Measurements stay on this phone. Ritm flags changes and recommends a consultation.</string>
 </resources>
