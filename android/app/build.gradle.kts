@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace = "app.ritm.app"
-    compileSdk = 37
+    // :sensors compiles against android-37.2 and the app must use at least the same level.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "app.ritm.app"
