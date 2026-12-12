@@ -59,8 +59,9 @@ fun TodayScreen(modifier: Modifier = Modifier) {
     val today = remember { LocalDate.now() }
     val dao = graph.database.queuedMetricDao()
 
-    val todayRows by dao.observeForDate(today.toString()).collectAsStateWithLifecycle(emptyList())
-    val yesterdayRows by dao.observeForDate(today.minusDays(1).toString()).collectAsStateWithLifecycle(emptyList())
+    // null until the database answers, so a cold start does not flash "Nothing collected yet".
+    val todayRows by dao.observeForDate(today.toString()).collectAsStateWithLifecycle(null)
+    val yesterdayRows by dao.observeForDate(today.minusDays(1).toString()).collectAsStateWithLifecycle(null)
     val pending by dao.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by graph.settings.syncStatus.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
@@ -114,7 +115,7 @@ fun TodayScreen(modifier: Modifier = Modifier) {
         }
         if (showDetails) {
             item { Text(stringResource(R.string.today_details_note), style = MaterialTheme.typography.bodySmall) }
-            items(todayRows + yesterdayRows, key = { it.identity }) { MetricRow(it) }
+            items(todayRows.orEmpty() + yesterdayRows.orEmpty(), key = { it.identity }) { MetricRow(it) }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -158,10 +159,11 @@ private fun whenText(epochMs: Long): String {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int, rows: List<QueuedMetric>, locale: Locale) {
+private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int, rows: List<QueuedMetric>?, locale: Locale) {
     item {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
     }
+    if (rows == null) return // still loading
     val areas = FriendlyMetrics.day(rows, locale)
     if (areas.isEmpty()) {
         item { Text(stringResource(R.string.today_empty), style = MaterialTheme.typography.bodyMedium) }
