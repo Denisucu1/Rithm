@@ -187,4 +187,5 @@
     <string name="demo_mode_body">Semnalele zilnice vin din date de exemplu în loc de senzori, pentru prezentări înainte să existe zile măsurate.</string>
     <string name="demo_open_watch">Deschide ceasul virtual</string>
     <string name="demo_watch_missing">Aplicația Ritm virtual watch nu e instalată pe acest telefon.</string>
+    <string name="access_all_given">Totul e permis</string>
 </resources>

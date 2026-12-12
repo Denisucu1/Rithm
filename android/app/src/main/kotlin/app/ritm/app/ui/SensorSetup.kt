@@ -80,8 +80,9 @@ fun SensorAccessCard(modifier: Modifier = Modifier) {
         }
         AccessRow(Icons.Outlined.Smartphone, R.string.access_phone, R.string.access_phone_body, status?.usageAccess)
 
-        Button(onClick = { requester.requestAll() }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.access_allow))
+        val everything = status?.allGranted == true
+        Button(onClick = { requester.requestAll() }, enabled = !everything, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(if (everything) R.string.access_all_given else R.string.access_allow))
         }
         if (status?.usageAccess == false) {
             OutlinedButton(onClick = { openUsageAccess(context) }, modifier = Modifier.fillMaxWidth()) {

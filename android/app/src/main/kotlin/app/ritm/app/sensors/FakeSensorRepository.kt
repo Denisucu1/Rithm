@@ -11,7 +11,7 @@ import java.time.LocalDate
 
 /**
  * Stand-in for android/sensors until feat/sensors merges (docs/contract.md section 6).
- * Replays the daily, non-keyboard rows of docs/examples/metrics_sample.json for any date, under
+ * Demo mode data: replays the daily, non-keyboard rows of docs/examples/metrics_sample.json for any date, under
  * the configured user and device ids. Follows the SensorRepository rules: DAY window only, no
  * KEYBOARD source, idempotent per date.
  */
@@ -24,7 +24,9 @@ class FakeSensorRepository(
 
     override suspend fun getDailyMetrics(date: LocalDate): List<Metric> {
         val now = clock.instant()
-        val phoneId = deviceId()
+        // Demo rows get their own device ids, so they never mix with real measurements (on the
+        // phone or in the backend's per-device baselines).
+        val phoneId = "${deviceId()}-demo"
         return MetricJson.decodeList(fixtureJson())
             .filter { it.window == Window.DAY && it.source != Source.KEYBOARD }
             .filter { it.deviceType == DeviceType.PHONE || it.deviceType == DeviceType.WATCH || it.deviceType == DeviceType.WATCH_VIRTUAL }
