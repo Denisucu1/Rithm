@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ritm</string>
+
+    <string name="tab_today">Today</string>
+    <string name="tab_typing">Typing rhythm</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="onboarding_title">Welcome to Ritm</string>
+    <string name="onboarding_intro">Ritm learns your usual daily rhythm from how you use this phone and notices if it changes steadily over several weeks. You do not need to do anything: no tests and no questionnaires.</string>
+    <string name="onboarding_collected_title">What Ritm collects</string>
+    <string name="onboarding_collected_typing">Typing rhythm from the Ritm keyboard: how long keys are held, the pauses between them and how often you delete. Only timings.</string>
+    <string name="onboarding_collected_daily">Daily totals for walking, sleep, activity and screen use, and summaries of how far you went from home.</string>
+    <string name="onboarding_collected_ids">A random code for you and for this phone, never your name or phone number.</string>
+    <string name="onboarding_not_collected_title">What Ritm never collects</string>
+    <string name="onboarding_not_text">What you type: no letters, words or messages, not even on the phone.</string>
+    <string name="onboarding_not_passwords">Anything in password fields: the keyboard ignores them completely.</string>
+    <string name="onboarding_not_gps">Where you are: GPS locations and your home address stay on this phone; only daily summaries are sent.</string>
+    <string name="onboarding_not_names">Contacts, photos, calls or app contents.</string>
+    <string name="onboarding_purpose">Ritm flags changes and recommends a consultation. It is not a medical device and does not name any condition. Your family only sees an alert when several signals stay below your usual range for weeks.</string>
+    <string name="onboarding_withdraw">You can pause collection or withdraw consent at any time in Settings; withdrawing deletes everything waiting on this phone.</string>
+    <string name="onboarding_agree">I understand and agree</string>
+
+    <string name="today_title">Today</string>
+    <string name="today_purpose">Ritm compares each day with your own usual rhythm. It flags changes and recommends a consultation; a single unusual day means nothing.</string>
+    <string name="today_setup_needed">Set your user id in Settings to start collecting.</string>
+    <string name="today_pending">Waiting to upload: %1$d</string>
+    <string name="today_last_sync">Last sync: %1$s</string>
+    <string name="today_never_synced">never</string>
+    <string name="today_sync_now">Sync now</string>
+    <string name="today_collect_sensors">Collect daily signals</string>
+    <string name="today_section_today">Today</string>
+    <string name="today_section_yesterday">Yesterday</string>
+    <string name="today_empty">Nothing collected yet.</string>
+    <string name="state_pending">waiting</string>
+    <string name="state_sent">sent</string>
+    <string name="state_rejected">refused by server</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_api_url">Backend URL</string>
+    <string name="settings_api_key">API key</string>
+    <string name="settings_user_id">User id</string>
+    <string name="settings_user_id_hint">A code, not a name or email (letters, digits, - _ . :)</string>
+    <string name="settings_user_id_invalid">Use letters, digits and - _ . : only (max 64)</string>
+    <string name="settings_device_id">This phone\'s code: %1$s</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_saved">Saved</string>
+    <string name="settings_pause">Pause collection</string>
+    <string name="settings_keyboard_title">Ritm keyboard</string>
+    <string name="settings_withdraw_title">Withdraw consent</string>
+    <string name="settings_withdraw_body">Stops collection and deletes every metric still waiting on this phone.</string>
+    <string name="settings_withdraw_button">Withdraw consent and delete</string>
+    <string name="settings_footer">Ritm flags changes and recommends a consultation. It is not a medical device.</string>
+</resources>
