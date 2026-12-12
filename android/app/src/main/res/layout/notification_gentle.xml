@@ -14,10 +14,11 @@
         android:textSize="18sp" />
     <TextView
         android:id="@+id/gentle_text"
+        android:textStyle="normal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textAppearance="@style/TextAppearance.Compat.Notification"
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
         android:textSize="17sp" />
 </LinearLayout>
