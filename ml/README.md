@@ -24,19 +24,9 @@ a condition.
 | Change index and alert rule | `ml/index.py` | Source z = mean over its metrics and devices; score = mean of sources. Alert only if at least 2 sources each stay at or below -1.5 on every day of a 21-day run ending at the latest date. The reason names the sources and the duration. Output validates against `docs/schema/index.json`. |
 | Configuration | `ml/config.py` | `IndexConfig` with the contract defaults; `RITM_*` env overrides; or `compute_index(..., config=IndexConfig(...))`. |
 | Synthetic data | `ml/simulate.py` | `python -m ml.simulate`; scenarios `healthy`, `decline`, `cold`, `new_phone`. |
-| Unusual days (M4) | `ml/anomaly.py` | Per-user Isolation Forest over daily z-score vectors. Informational, **off by default** (see below). |
-| NHANES analysis (M5) | `ml/nhanes.py`, `notebooks/nhanes_activity_cognition.ipynb` | Activity rhythm vs. DSST in adults 60+; suggested activity weights. |
-| Onboarding profile evidence | `ml/nhanes.py`, `scripts/profile_evidence.py` | How much age, sex, height, weight and activity level explain about usual activity and sleep (backs `CONTRACT_CHANGE_REQUEST.md` section 4). |
-| Activity weights | `config/activity_weights.json`, `ml/weights.py`, `scripts/write_activity_weights.py` | Optional weighted mean inside a source, **off by default**. |
+| NHANES analysis (M5) | `ml/nhanes.py`, `notebooks/nhanes_activity_cognition.ipynb` | Activity rhythm vs. DSST in adults 60+. A research result: the change index does not use it. |
 
-`compute_index` default output is exactly the contract. Two extras are opt-in because the contract
-does not allow them yet; both are proposed in [`CONTRACT_CHANGE_REQUEST.md`](CONTRACT_CHANGE_REQUEST.md):
-
-- `IndexConfig(include_unusual_days=True)` or `RITM_INCLUDE_UNUSUAL_DAYS=1` adds
-  `"unusual_days": [{"date", "anomaly_score"}]`. It never changes `alert` (tested).
-  Without a contract change use `ml.anomaly.unusual_days(metrics, user_id)`.
-- `IndexConfig().with_activity_weights()` or `RITM_ACTIVITY_WEIGHTS=default` weights activity
-  metrics by the NHANES result (relative amplitude 1.99, M10 0.70, steps 0.31).
+`compute_index` output is exactly the contract, with no optional extras.
 
 ## How to run
 
@@ -46,7 +36,7 @@ Python 3.12 (3.11+ works).
 cd ml
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"            # backend only needs: pip install -e ../ml
-pytest                             # 156 tests, about 40 s
+pytest                             # 128 tests, about 30 s
 ```
 
 ```bash
@@ -64,8 +54,6 @@ NHANES notebook (needs the XPT files in `ml/data/raw/`, which are git-ignored):
 ```bash
 pip install -e ".[dev,notebook]"
 jupyter nbconvert --to notebook --execute --inplace notebooks/nhanes_activity_cognition.ipynb
-python scripts/write_activity_weights.py     # -> config/activity_weights.json
-python scripts/profile_evidence.py           # also needs BMX_G.xpt and PAQ_G.xpt; -> data/processed/
 ```
 
 ## Fixtures
@@ -84,7 +72,7 @@ metrics per `POST /metrics`, so send it in 3 batches.
   personal level offset; no missing days, holidays, seasonality or correlated "bad days" outside
   the scenarios. Scenario effect sizes were chosen so `decline` alerts and the others don't.
 - NHANES is real public data, but it is never committed; only aggregate results are (in the
-  notebook outputs and `config/activity_weights.json`).
+  notebook outputs).
 
 ## Results (NHANES 2011-2012, adults 60+)
 
@@ -102,16 +90,11 @@ cycle, test scores are not clinical assessments, association not causation, unwe
   reset alerts. `as_of` is the latest date over all sources, so a source whose data for that day
   has not arrived yet has a run of 0 until it does.
 - **Fixed baseline.** The baseline is never updated after the first 14 days, and weekday/weekend
-  differences are not modelled (they widen sigma, especially for sleep timing). An optional
-  rolling baseline is proposed in `CONTRACT_CHANGE_REQUEST.md` section 3.
-- **Unusual days are relative.** The Isolation Forest flags the most unusual ~5% of a person's
-  days, so a stable history still gets a few flags. That is acceptable only because the signal is
-  informational and off by default.
+  differences are not modelled (they widen sigma, especially for sleep timing).
 - **No range validation in `ml`.** Invalid rows (unknown metric, bad date, non-finite value) are
   skipped, but values are not checked against the schema ranges; the backend validates input.
-- **Weights evidence is weak for steps and M10.** They come from one cross-sectional cycle measured
-  with a wrist actigraph, which is why they are off by default.
 - **Overlap with `simulator/`.** `ml.simulate` exists for ml tests and fixtures. Person 2's
   `simulator/` remains the reference simulator for the rest of the system.
-- **Dependencies.** Importing `ml` needs numpy, pandas and scikit-learn; `backend/requirements.txt`
-  should install `-e ../ml` (Person 3's folder, not changed here).
+- **Dependencies.** Importing `ml` needs numpy and pandas; scikit-learn (still installed) is used
+  only by the NHANES helpers. `backend/requirements.txt` should install `-e ../ml` (Person 3's
+  folder, not changed here).
