@@ -55,6 +55,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.settings_connection_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.settings_connection_body), style = MaterialTheme.typography.bodySmall)
 
         OutlinedTextField(
             value = apiUrl, onValueChange = { apiUrl = it; saved = false },
@@ -97,12 +99,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
         KeyboardSetupSection()
 
+        GentleMessagesSection()
+
         Text(stringResource(R.string.settings_withdraw_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_withdraw_body), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = {
             scope.launch {
                 SyncScheduler.cancelAll(context)
                 RitmKeyboard.clear()
+                graph.messages.clear()
                 graph.database.queuedMetricDao().clear()
                 graph.settings.update { it.copy(consentGiven = false) }
             }

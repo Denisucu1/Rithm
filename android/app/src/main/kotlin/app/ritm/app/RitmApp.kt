@@ -6,6 +6,8 @@ import app.ritm.app.data.MetricQueue
 import app.ritm.app.data.RitmDatabase
 import app.ritm.app.data.RoomMetricQueueStore
 import app.ritm.app.sensors.FakeSensorRepository
+import app.ritm.app.messages.GentleNotifier
+import app.ritm.app.messages.MessageStore
 import app.ritm.app.settings.SettingsStore
 import app.ritm.app.sync.SyncScheduler
 import app.ritm.core.contract.Metric
@@ -28,6 +30,7 @@ class RitmApp : Application() {
 /** Hand-written dependency graph; small enough not to need a DI framework. */
 class AppGraph(private val app: Application) {
     val settings = SettingsStore(app)
+    val messages = MessageStore(app)
 
     val database: RitmDatabase = Room.databaseBuilder(app, RitmDatabase::class.java, "ritm.db").build()
     val queueStore = RoomMetricQueueStore(database.queuedMetricDao())
@@ -48,6 +51,7 @@ class AppGraph(private val app: Application) {
 
             override suspend fun deliver(metrics: List<Metric>) = queue.enqueue(metrics)
         }
+        GentleNotifier.ensureChannel(app)
         if (settings.current.consentGiven) SyncScheduler.scheduleDaily(app)
     }
 }

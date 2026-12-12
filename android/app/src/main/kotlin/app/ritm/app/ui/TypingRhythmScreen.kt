@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,16 +78,16 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
 
         val a = aggregate
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            StatTile(stringResource(R.string.typing_hold), a?.holdMedianMs?.let { ms(it) }, HoldColor, Modifier.weight(1f))
-            StatTile(stringResource(R.string.typing_flight), a?.flightMedianMs?.let { ms(it) }, FlightColor, Modifier.weight(1f))
+            StatTile(stringResource(R.string.typing_hold), a?.holdMedianMs?.let { seconds(it) }, HoldColor, Modifier.weight(1f), stringResource(R.string.typing_hold_help))
+            StatTile(stringResource(R.string.typing_flight), a?.flightMedianMs?.let { seconds(it) }, FlightColor, Modifier.weight(1f), stringResource(R.string.typing_flight_help))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             StatTile(
                 stringResource(R.string.typing_backspace),
                 a?.let { "%.0f %%".format(Locale.ROOT, it.backspaceRate * 100) },
-                BackspaceColor, Modifier.weight(1f),
+                BackspaceColor, Modifier.weight(1f), stringResource(R.string.typing_backspace_help),
             )
-            StatTile(stringResource(R.string.typing_keystrokes), a?.keystrokes?.toString() ?: "0", Color.DarkGray, Modifier.weight(1f))
+            StatTile(stringResource(R.string.typing_keystrokes), a?.keystrokes?.toString() ?: "0", Color.DarkGray, Modifier.weight(1f), stringResource(R.string.typing_keystrokes_help))
         }
 
         Card(Modifier.fillMaxWidth()) {
@@ -112,11 +113,12 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StatTile(label: String, value: String?, color: Color, modifier: Modifier = Modifier) {
+private fun StatTile(label: String, value: String?, color: Color, modifier: Modifier = Modifier, help: String? = null) {
     Card(modifier) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(value ?: "–", style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.bodySmall)
+            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            help?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -157,4 +159,7 @@ private fun TimingChart(events: List<KeystrokeEvent>, nowMs: Long, modifier: Mod
     }
 }
 
-private fun ms(v: Double) = "%.0f ms".format(Locale.ROOT, v)
+/** Milliseconds shown as seconds in the phone's language, e.g. "0,18 s". */
+@Composable
+private fun seconds(ms: Double): String =
+    friendlyText(FriendlyMetrics.format("hold_time_median_ms", ms, LocalConfiguration.current.locales[0]))

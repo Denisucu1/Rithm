@@ -3,6 +3,19 @@ package app.ritm.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
+import app.ritm.app.settings.SyncKind
+import app.ritm.app.settings.SyncStatus
+import java.time.Instant
+import java.time.ZoneId
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,7 +47,10 @@ import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
-/** Lists the metrics queued for today and yesterday, with their upload state. */
+/**
+ * Today and yesterday in plain words, grouped by everyday area, plus where the data stands.
+ * The raw metric list stays available under "Technical details".
+ */
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -48,6 +64,9 @@ fun TodayScreen(modifier: Modifier = Modifier) {
     val pending by dao.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by graph.settings.syncStatus.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val pendingMessage by graph.messages.pending.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    var showDetails by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -57,19 +76,22 @@ fun TodayScreen(modifier: Modifier = Modifier) {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.today_title), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(R.string.today_purpose), style = MaterialTheme.typography.bodyMedium)
+                pendingMessage?.let {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = graph.messages::openMessage,
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.message_title), style = MaterialTheme.typography.headlineSmall)
+                            Text(stringResource(R.string.message_card_body), style = MaterialTheme.typography.bodyLarge)
+                            Button(onClick = graph.messages::openMessage) { Text(stringResource(R.string.message_card_open)) }
+                        }
+                    }
+                }
                 if (!settings.readyToCollect) {
                     Text(stringResource(R.string.today_setup_needed), color = MaterialTheme.colorScheme.error)
                 }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.today_pending, pending))
-                        val last = sync?.let {
-                            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.atEpochMs)) +
-                                " — " + it.message
-                        } ?: stringResource(R.string.today_never_synced)
-                        Text(stringResource(R.string.today_last_sync, last), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+                SyncStatusCard(pending = pending, sync = sync)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { SyncScheduler.syncNow(context) }) { Text(stringResource(R.string.today_sync_now)) }
                     OutlinedButton(
@@ -83,9 +105,93 @@ fun TodayScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
-        section(R.string.today_section_today, todayRows)
-        section(R.string.today_section_yesterday, yesterdayRows)
+        daySection(R.string.today_section_today, todayRows, locale)
+        daySection(R.string.today_section_yesterday, yesterdayRows, locale)
+        item {
+            TextButton(onClick = { showDetails = !showDetails }, modifier = Modifier.padding(top = 8.dp)) {
+                Text(stringResource(if (showDetails) R.string.today_hide_details else R.string.today_show_details))
+            }
+        }
+        if (showDetails) {
+            item { Text(stringResource(R.string.today_details_note), style = MaterialTheme.typography.bodySmall) }
+            items(todayRows + yesterdayRows, key = { it.identity }) { MetricRow(it) }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
     }
+}
+
+/** One sentence about what is waiting, one about the last attempt, in plain words. */
+@Composable
+private fun SyncStatusCard(pending: Int, sync: SyncStatus?) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                if (pending == 0) stringResource(R.string.status_all_sent)
+                else pluralStringResource(R.plurals.status_waiting, pending, pending),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            val outcome = when (sync?.kind) {
+                null -> null
+                SyncKind.UPLOADED -> if (sync.refused > 0) {
+                    pluralStringResource(R.plurals.status_refused, sync.refused, sync.refused)
+                } else stringResource(R.string.status_uploaded)
+                SyncKind.RETRY_LATER -> stringResource(R.string.status_retry)
+                SyncKind.NOT_CONFIGURED -> stringResource(R.string.status_not_configured)
+            }
+            Text(
+                if (sync == null || outcome == null) stringResource(R.string.status_never)
+                else stringResource(R.string.status_last_attempt, whenText(sync.atEpochMs), outcome),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun whenText(epochMs: Long): String {
+    val time = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
+    val hhmm = "%02d:%02d".format(Locale.ROOT, time.hour, time.minute)
+    return when (time.toLocalDate()) {
+        LocalDate.now() -> stringResource(R.string.when_today_at, hhmm)
+        LocalDate.now().minusDays(1) -> stringResource(R.string.when_yesterday_at, hhmm)
+        else -> DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(epochMs))
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int, rows: List<QueuedMetric>, locale: Locale) {
+    item {
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
+    }
+    val areas = FriendlyMetrics.day(rows, locale)
+    if (areas.isEmpty()) {
+        item { Text(stringResource(R.string.today_empty), style = MaterialTheme.typography.bodyMedium) }
+    }
+    areas.forEach { (area, friendlyRows) ->
+        item(key = "$title-${area.name}") { AreaCard(area, friendlyRows) }
+    }
+}
+
+@Composable
+private fun AreaCard(area: Area, rows: List<FriendlyRow>) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(area.title), style = MaterialTheme.typography.titleMedium)
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(row.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(friendlyText(row.value), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun friendlyText(value: Friendly): String = when (value) {
+    is Friendly.Number -> value.text
+    is Friendly.WithUnit -> stringResource(value.unit, value.number)
+    is Friendly.HoursMinutes -> stringResource(R.string.unit_hours_minutes, value.hours, value.minutes)
+    is Friendly.ClockTime -> value.text
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.section(title: Int, rows: List<QueuedMetric>) {

@@ -2,7 +2,12 @@ package app.ritm.keyboard.ime
 
 /** What a key does. Text keys carry their output; this never reaches the timing code. */
 sealed interface KeyAction {
-    data class Text(val lower: String, val upper: String = lower.uppercase()) : KeyAction
+    /** [alternates] appear on a long press, like on common phone keyboards (a -> ă, â). */
+    data class Text(
+        val lower: String,
+        val upper: String = lower.uppercase(),
+        val alternates: List<String> = emptyList(),
+    ) : KeyAction
     data object Backspace : KeyAction
     data object Shift : KeyAction
     data object Space : KeyAction
@@ -13,12 +18,22 @@ sealed interface KeyAction {
 
 data class KeySpec(val action: KeyAction, val label: String? = null, val weight: Float = 1f)
 
-/** QWERTY with Romanian diacritics, plus a digits-and-symbols layer. */
+/** QWERTY with Romanian diacritics on long press, plus a digits-and-symbols layer. */
 object KeyboardLayouts {
-    private fun letters(row: String) = row.map { KeySpec(KeyAction.Text(it.toString())) }
+    /** Romanian diacritics reached by holding the base letter. */
+    val ALTERNATES: Map<String, List<String>> = mapOf(
+        "a" to listOf("ă", "â"),
+        "i" to listOf("î"),
+        "s" to listOf("ș"),
+        "t" to listOf("ț"),
+    )
+
+    private fun letters(row: String) = row.map {
+        val c = it.toString()
+        KeySpec(KeyAction.Text(c, alternates = ALTERNATES[c].orEmpty()))
+    }
 
     val letters: List<List<KeySpec>> = listOf(
-        letters("ăâîșț"),
         letters("qwertyuiop"),
         letters("asdfghjkl"),
         listOf(KeySpec(KeyAction.Shift, "⇧", 1.5f)) + letters("zxcvbnm") +

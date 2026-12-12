@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Expanded: title and the full calm message in large, high-contrast text (primary colour). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+    <TextView
+        android:id="@+id/gentle_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="4dp"
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
+        android:textSize="21sp" />
+    <TextView
+        android:id="@+id/gentle_text"
+        android:textStyle="normal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lineSpacingMultiplier="1.15"
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
+        android:textSize="20sp" />
+</LinearLayout>
