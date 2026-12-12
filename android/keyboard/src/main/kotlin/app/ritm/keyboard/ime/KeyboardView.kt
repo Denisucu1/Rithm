@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -11,6 +12,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -45,6 +47,16 @@ class KeyboardView(
         setBackgroundColor(Color.parseColor("#1F2A2C"))
         val pad = dp(4)
         setPadding(pad, pad, pad, pad + dp(8))
+        // Android 15+ draws the IME window edge-to-edge: keep the bottom row above the navigation bar.
+        setOnApplyWindowInsetsListener { v, insets ->
+            val navBottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                @Suppress("DEPRECATION") insets.systemWindowInsetBottom
+            }
+            v.setPadding(pad, pad, pad, pad + dp(8) + navBottom)
+            insets
+        }
         render()
     }
 
