@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -111,15 +112,31 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
         Text(stringResource(R.string.settings_withdraw_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_withdraw_body), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = {
-            scope.launch {
-                SyncScheduler.cancelAll(context)
-                RitmKeyboard.clear()
-                graph.messages.clear()
-                graph.database.queuedMetricDao().clear()
-                graph.settings.update { it.copy(consentGiven = false) }
-            }
-        }) { Text(stringResource(R.string.settings_withdraw_button)) }
+        // Deleting is permanent, so it always asks first (a stray tap while scrolling must not erase data).
+        var confirmWithdraw by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { confirmWithdraw = true }) { Text(stringResource(R.string.settings_withdraw_button)) }
+        if (confirmWithdraw) {
+            AlertDialog(
+                onDismissRequest = { confirmWithdraw = false },
+                title = { Text(stringResource(R.string.settings_withdraw_confirm_title)) },
+                text = { Text(stringResource(R.string.settings_withdraw_confirm_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmWithdraw = false
+                        scope.launch {
+                            SyncScheduler.cancelAll(context)
+                            RitmKeyboard.clear()
+                            graph.messages.clear()
+                            graph.database.queuedMetricDao().clear()
+                            graph.settings.update { it.copy(consentGiven = false) }
+                        }
+                    }) { Text(stringResource(R.string.settings_withdraw_confirm_yes)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmWithdraw = false }) { Text(stringResource(R.string.settings_withdraw_confirm_no)) }
+                },
+            )
+        }
 
         TextButton(onClick = {}, enabled = false) {
             Text(stringResource(R.string.settings_footer), style = MaterialTheme.typography.bodySmall)

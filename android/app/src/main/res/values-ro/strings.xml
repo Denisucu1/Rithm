@@ -186,4 +186,8 @@
     <string name="demo_mode">Mod demonstrație (date de exemplu)</string>
     <string name="demo_mode_body">Semnalele zilnice vin din date de exemplu în loc de senzori, pentru prezentări înainte să existe zile măsurate.</string>
     <string name="access_all_given">Totul e permis</string>
+    <string name="settings_withdraw_confirm_title">Ștergi tot?</string>
+    <string name="settings_withdraw_confirm_body">Ritm se oprește și șterge toate valorile care încă așteaptă pe telefon. Nu se poate anula.</string>
+    <string name="settings_withdraw_confirm_yes">Da, șterge</string>
+    <string name="settings_withdraw_confirm_no">Renunță</string>
 </resources>
