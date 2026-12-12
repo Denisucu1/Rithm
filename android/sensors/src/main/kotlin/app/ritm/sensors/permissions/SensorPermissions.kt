@@ -24,6 +24,8 @@ data class SensorPermissionStatus(
     val usageAccess: Boolean,
     val healthConnectAvailable: Boolean,
     val healthConnect: Boolean,
+    /** Optional: lets the watch history older than 30 days before the first grant be read. */
+    val healthHistory: Boolean = false,
 ) {
     val allGranted: Boolean
         get() = activityRecognition && foregroundLocation && backgroundLocation && usageAccess &&
@@ -49,11 +51,16 @@ object SensorPermissions {
     val backgroundLocation: List<String> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION) else emptyList()
 
-    /** Health Connect read permissions used by the daily job. */
+    /**
+     * Health Connect read permissions used by the daily job. Without the history permission an
+     * app reads only data from up to 30 days before its first grant; with it, the whole history
+     * (needed to build a personal baseline from a watch worn for months).
+     */
     val healthConnect: Set<String> = setOf(
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(StepsRecord::class),
         HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,
+        HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY,
     )
 
     /** Health Connect permissions without which no watch metric can be read. */
@@ -121,13 +128,15 @@ object SensorPermissions {
 
     suspend fun status(context: Context): SensorPermissionStatus {
         val hcAvailable = isHealthConnectAvailable(context)
+        val granted = if (hcAvailable) grantedHealthConnect(context) else emptySet()
         return SensorPermissionStatus(
             activityRecognition = hasActivityRecognition(context),
             foregroundLocation = hasForegroundLocation(context),
             backgroundLocation = hasBackgroundLocation(context),
             usageAccess = hasUsageAccess(context),
             healthConnectAvailable = hcAvailable,
-            healthConnect = hcAvailable && hasHealthConnect(context),
+            healthConnect = granted.containsAll(healthConnectRequired),
+            healthHistory = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted,
         )
     }
 }

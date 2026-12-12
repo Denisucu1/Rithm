@@ -91,6 +91,7 @@ private fun SetupTab() {
             Check("Usage access (screen events)", s.usageAccess)
             Check("Health Connect available", s.healthConnectAvailable)
             Check("Health Connect read sleep + steps", s.healthConnect)
+            Check("Health Connect history (older than 30 days)", s.healthHistory)
         }
         Button(onClick = { requester.requestAll() }) { Text("Request permissions") }
         OutlinedButton(onClick = { context.startActivity(SensorPermissions.usageAccessSettingsIntent()) }) {
@@ -120,8 +121,10 @@ private fun MetricsTab() {
     var rows by remember { mutableStateOf<List<Metric>?>(null) }
     var title by remember { mutableStateOf("") }
     var virtualOnly by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf<LocalDate?>(null) }
 
     fun load(date: LocalDate, fake: Boolean) {
+        shown = if (fake) null else date
         val config = SensorConfig(userId = "demo-user-001", phoneDeviceId = "phone-demo", virtualWatchOnly = virtualOnly)
         title = (if (fake) "Fake repository, " else if (virtualOnly) "Virtual watch only, " else "Real sensors, ") + date
         rows = null
@@ -139,6 +142,15 @@ private fun MetricsTab() {
             Button(onClick = { load(LocalDate.now().minusDays(1), fake = false) }) { Text("Yesterday") }
             Button(onClick = { load(LocalDate.now(), fake = false) }) { Text("Today") }
             OutlinedButton(onClick = { load(LocalDate.now().minusDays(1), fake = true) }) { Text("Fake") }
+        }
+        shown?.let { day ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { load(day.minusDays(1), fake = false) }) { Text("< Previous day") }
+                OutlinedButton(
+                    onClick = { load(day.plusDays(1), fake = false) },
+                    enabled = day.isBefore(LocalDate.now()),
+                ) { Text("Next day >") }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Switch(checked = virtualOnly, onCheckedChange = { virtualOnly = it })
