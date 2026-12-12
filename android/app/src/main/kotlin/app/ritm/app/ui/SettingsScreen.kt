@@ -35,6 +35,7 @@ import app.ritm.app.appGraph
 import app.ritm.app.settings.Settings
 import app.ritm.app.sync.SyncScheduler
 import app.ritm.keyboard.RitmKeyboard
+import app.ritm.keyboard.system.SystemTyping
 import kotlinx.coroutines.launch
 
 @Composable
@@ -97,12 +98,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
         KeyboardSetupSection()
 
+        UsualKeyboardSection()
+
         Text(stringResource(R.string.settings_withdraw_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_withdraw_body), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = {
             scope.launch {
                 SyncScheduler.cancelAll(context)
                 RitmKeyboard.clear()
+                SystemTyping.clear()
                 graph.database.queuedMetricDao().clear()
                 graph.settings.update { it.copy(consentGiven = false) }
             }

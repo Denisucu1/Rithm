@@ -54,3 +54,7 @@ Known limitations (hackathon scope):
 - No runtime permission requests yet (Health Connect, activity recognition, location, usage
   access) and no home-location setup; both belong with the real sensors.
 - Keyboard metrics are uploaded with the daily sync or "Sync now", not as each hour ends.
+
+Prototype (not uploaded): Settings has a "Usual keyboard" section that opens Accessibility settings,
+and the Typing rhythm screen shows a live card for typing with the phone's own keyboard. See
+`android/keyboard/CONTRACT_CHANGE_REQUEST.md`.

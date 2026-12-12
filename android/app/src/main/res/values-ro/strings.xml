@@ -66,4 +66,12 @@
     <string name="typing_legend_backspace">ștergere</string>
     <string name="typing_practice_label">Scrie aici cu tastatura Ritm</string>
     <string name="typing_privacy_note">Ritm nu vede niciodată literele pe care le scrii, nici aici, nici altundeva; măsoară doar când apeși și când eliberezi tastele.</string>
+    <string name="usual_keyboard_title">Tastatura obișnuită (prototip)</string>
+    <string name="usual_keyboard_body">Măsoară ritmul tastării cât folosești în continuare tastatura ta obișnuită, de exemplu Gboard. Mai puțin precis decât tastatura Ritm (fără timpul de apăsare). Android va avertiza că Ritm poate vedea conținutul ecranului: Ritm folosește doar momentul în care se adaugă sau se șterge un caracter, niciodată care, și nu citește ecranul. Deocamdată măsurătorile rămân pe telefon.</string>
+    <string name="usual_keyboard_on">Pornit: activat din Accesibilitate.</string>
+    <string name="usual_keyboard_off">Oprit. Pentru pornire: Accesibilitate → Ritm, ritmul tastării. Pe unele telefoane trebuie întâi permise setările restricționate din informațiile aplicației Ritm.</string>
+    <string name="usual_keyboard_open_settings">Deschide setările de Accesibilitate</string>
+    <string name="usual_card_title">Tastatura obișnuită, ultimele 60 s (prototip)</string>
+    <string name="usual_card_interval">Timp între taste (median)</string>
+    <string name="usual_card_note">Măsurat din schimbările textului, netrimis la server. Sugestiile, tastarea prin glisare și lipirea sunt ignorate.</string>
 </resources>
