@@ -1,8 +1,9 @@
 // Standalone build for android/sensors (feat/sensors).
 //
-// The Android Gradle root in android/ belongs to Person 1 and may not exist yet on this branch.
-// This build lets :sensors compile and test on its own. It writes nothing outside
-// android/sensors/: the contract sources of android/core are only read (see core-shim/).
+// The Android Gradle root in android/ belongs to Person 1. This build lets :sensors compile and
+// test on its own and hosts the demo app. It writes nothing outside android/sensors/: the
+// contract sources of android/core and the version catalog are only read. Plugin versions below
+// match android/gradle/libs.versions.toml.
 //
 // Usage (from android/sensors/standalone):  ./gradlew :sensors:testDebugUnitTest
 //                                          ./gradlew :demo:installDebug
@@ -13,10 +14,10 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id("com.android.library") version "9.5.3"
-        id("com.android.application") version "9.5.3"
-        id("org.jetbrains.kotlin.jvm") version "2.5.0"
-        id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+        id("com.android.library") version "9.4.1"
+        id("com.android.application") version "9.4.1"
+        id("org.jetbrains.kotlin.jvm") version "2.4.21"
+        id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
         id("com.google.devtools.ksp") version "2.3.15"
     }
 }
@@ -26,6 +27,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+    }
+    versionCatalogs {
+        create("libs") { from(files("../../gradle/libs.versions.toml")) }
     }
 }
 

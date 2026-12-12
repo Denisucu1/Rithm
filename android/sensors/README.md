@@ -38,8 +38,8 @@ Requirements: JDK 17+ and the Android SDK (platform 37.2) with `sdk.dir` in
 
 To try it on a phone before android/app exists, install the test app **Ritm sensors demo**
 (`./gradlew :demo:installDebug`). Its tabs: Gait live, Setup (permissions, background sampling)
-and Daily metrics (real sensors for yesterday or today, or the fake repository). It is a test
-harness only, not part of the product.
+and Daily metrics (real sensors for any day, stepped with Previous day / Next day, or the fake
+repository). It is a test harness only, not part of the product.
 
 ### Using it from android/app (Person 1)
 ```kotlin
@@ -79,9 +79,10 @@ Integration notes for the Gradle root:
   module reads them as `watch_virtual`.
 
 ### Known limitations
-- Not yet run on a device: everything that touches Android APIs (SensorManager, Health Connect,
-  UsageStats, fused location, Room, WorkManager) compiles but is only covered by the pure logic
-  behind it.
+- Tested on one phone (Samsung, Android 17) with a Galaxy Watch through Samsung Health and with
+  the virtual watch; other phones and watch apps may store data differently.
+- Health Connect serves only data from up to 30 days before the first grant unless the optional
+  `READ_HEALTH_DATA_HISTORY` permission is granted; with it, the watch's whole history is read.
 - Android 9+ does not deliver sensor events to apps in the background. The 15-minute gait and
   step-counter sampling then records nothing, and daily gait metrics come from Gait live sessions
   (or from a foreground service the app could add). Steps on a phone without a watch need step
