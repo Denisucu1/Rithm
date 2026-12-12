@@ -26,6 +26,7 @@ a condition.
 | Synthetic data | `ml/simulate.py` | `python -m ml.simulate`; scenarios `healthy`, `decline`, `cold`, `new_phone`. |
 | Unusual days (M4) | `ml/anomaly.py` | Per-user Isolation Forest over daily z-score vectors. Informational, **off by default** (see below). |
 | NHANES analysis (M5) | `ml/nhanes.py`, `notebooks/nhanes_activity_cognition.ipynb` | Activity rhythm vs. DSST in adults 60+; suggested activity weights. |
+| Onboarding profile evidence | `ml/nhanes.py`, `scripts/profile_evidence.py` | How much age, sex, height, weight and activity level explain about usual activity and sleep (backs `CONTRACT_CHANGE_REQUEST.md` section 4). |
 | Activity weights | `config/activity_weights.json`, `ml/weights.py`, `scripts/write_activity_weights.py` | Optional weighted mean inside a source, **off by default**. |
 
 `compute_index` default output is exactly the contract. Two extras are opt-in because the contract
@@ -64,6 +65,7 @@ NHANES notebook (needs the XPT files in `ml/data/raw/`, which are git-ignored):
 pip install -e ".[dev,notebook]"
 jupyter nbconvert --to notebook --execute --inplace notebooks/nhanes_activity_cognition.ipynb
 python scripts/write_activity_weights.py     # -> config/activity_weights.json
+python scripts/profile_evidence.py           # also needs BMX_G.xpt and PAQ_G.xpt; -> data/processed/
 ```
 
 ## Fixtures
@@ -100,7 +102,8 @@ cycle, test scores are not clinical assessments, association not causation, unwe
   reset alerts. `as_of` is the latest date over all sources, so a source whose data for that day
   has not arrived yet has a run of 0 until it does.
 - **Fixed baseline.** The baseline is never updated after the first 14 days, and weekday/weekend
-  differences are not modelled (they widen sigma, especially for sleep timing).
+  differences are not modelled (they widen sigma, especially for sleep timing). An optional
+  rolling baseline is proposed in `CONTRACT_CHANGE_REQUEST.md` section 3.
 - **Unusual days are relative.** The Isolation Forest flags the most unusual ~5% of a person's
   days, so a stable history still gets a few flags. That is acceptable only because the signal is
   informational and off by default.
