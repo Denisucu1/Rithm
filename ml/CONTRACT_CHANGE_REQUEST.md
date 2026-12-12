@@ -43,3 +43,24 @@ looked unusual for this person. It never sets or changes `alert`." Section 5.4: 
 without alert styling. No other `ml` change is needed.
 
 **Available today without a contract change:** `ml.anomaly.unusual_days(metrics, user_id)`.
+
+## 2. Optional per-metric weights inside a source
+
+**Why:** the brief for `feat/ml` (M5) asks for NHANES-derived weights for the activity signal,
+written to `ml/config/activity_weights.json` "so the index can optionally use them". Contract
+section 5.2 defines source z as the plain mean of its metrics' z-scores.
+
+**Proposed change**
+
+`docs/contract.md` section 5.2, after "Source z": "Optionally, source z is a weighted mean, with
+per-metric weights from a weights file (metrics not listed weigh 1; if a day's weights sum to 0,
+the plain mean is used). Off by default." Section 5.4: add `metric_weights`
+(`RITM_ACTIVITY_WEIGHTS`: `default` for `ml/config/activity_weights.json`, or a path; default off).
+
+**Current suggested weights** (NHANES 2011-2012, n = 1153, see
+`ml/notebooks/nhanes_activity_cognition.ipynb`): `relative_amplitude` 1.99, `m10_activity` 0.70,
+`steps` 0.31, `active_minutes` 1 (no NHANES counterpart). These come from a cross-sectional
+wrist-actigraph study, so I suggest keeping them **off** for the demo and showing them as
+evidence, unless the team decides otherwise.
+
+**Available today without a contract change:** `IndexConfig().with_activity_weights()`.
