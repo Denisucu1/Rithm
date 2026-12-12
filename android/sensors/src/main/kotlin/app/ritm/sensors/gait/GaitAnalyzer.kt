@@ -21,13 +21,16 @@ data class WalkingBout(
  *
  * A bout ends when two steps are more than [maxGapMs] apart; bouts with fewer than [minBoutSteps]
  * steps (shuffling around a room) are not walking. Intervals outside
- * [[minIntervalMs], [maxIntervalMs]] are dropped as missed or double-counted steps.
+ * [[minIntervalMs], [maxIntervalMs]], or more than [maxDeviation] away from the bout's median
+ * interval, are dropped as missed or double-counted steps: a missed step doubles an interval and
+ * would inflate the variability far beyond the few percent of natural step-to-step variation.
  */
 class GaitAnalyzer(
     private val maxGapMs: Long = 2000,
     private val minBoutSteps: Int = 8,
     private val minIntervalMs: Long = 250,
     private val maxIntervalMs: Long = 2000,
+    private val maxDeviation: Double = 0.5,
 ) {
     fun bouts(stepTimesMs: List<Long>): List<WalkingBout> {
         if (stepTimesMs.isEmpty()) return emptyList()
@@ -36,12 +39,27 @@ class GaitAnalyzer(
         for (t in sorted.drop(1)) {
             if (t - groups.last().last() > maxGapMs) groups += mutableListOf(t) else groups.last() += t
         }
-        return groups.filter { it.size >= minBoutSteps }.mapNotNull { steps ->
-            val intervals = steps.zipWithNext { a, b -> b - a }.filter { it in minIntervalMs..maxIntervalMs }
-            if (intervals.size < minBoutSteps - 1) null
+        return groups.filter { it.size >= minBoutSteps }.mapNotNull { raw ->
+            val steps = dropDoubleCounts(raw)
+            val intervals = clean(steps.zipWithNext { a, b -> (b - a).toDouble() }).map { it.toLong() }
+            if (intervals.size < (minBoutSteps - 1) / 2) null
             else WalkingBout(steps.first(), steps.last(), steps.size, intervals)
         }
     }
+
+    /**
+     * Drops a step that follows the previous kept step by less than half the median interval:
+     * a double-counted step, which would otherwise split one interval into a short and a long one.
+     */
+    private fun dropDoubleCounts(steps: List<Long>): List<Long> {
+        if (steps.size < 3) return steps
+        val m = median(steps.zipWithNext { a, b -> (b - a).toDouble() })
+        val kept = mutableListOf(steps.first())
+        for (t in steps.drop(1)) if (t - kept.last() >= (1 - maxDeviation) * m) kept += t
+        return kept
+    }
+
+    private fun clean(raw: List<Double>) = cleanIntervals(raw, minIntervalMs, maxIntervalMs, maxDeviation)
 
     /** Live figures over the most recent [window] intervals of the current bout. */
     fun live(stepTimesMs: List<Long>, nowMs: Long, window: Int = 20): LiveGait {
@@ -51,8 +69,7 @@ class GaitAnalyzer(
         // Keep only the tail of the current bout.
         var start = recent.size - 1
         while (start > 0 && recent[start] - recent[start - 1] <= maxGapMs) start--
-        val intervals = recent.subList(start, recent.size).zipWithNext { a, b -> (b - a).toDouble() }
-            .filter { it in minIntervalMs.toDouble()..maxIntervalMs.toDouble() }
+        val intervals = clean(dropDoubleCounts(recent.subList(start, recent.size)).zipWithNext { a, b -> (b - a).toDouble() })
         if (intervals.size < 3) return LiveGait(stepTimesMs.size, null, null, true)
         return LiveGait(
             totalSteps = stepTimesMs.size,
@@ -61,6 +78,14 @@ class GaitAnalyzer(
             walking = true,
         )
     }
+}
+
+/** Plausible intervals that lie within [maxDeviation] of their median. */
+private fun GaitAnalyzer.cleanIntervals(raw: List<Double>, min: Long, max: Long, deviation: Double): List<Double> {
+    val plausible = raw.filter { it >= min && it <= max }
+    if (plausible.isEmpty()) return plausible
+    val m = median(plausible)
+    return plausible.filter { kotlin.math.abs(it - m) <= deviation * m }
 }
 
 /** What the "Gait live" screen shows. Null figures mean "not walking long enough yet". */

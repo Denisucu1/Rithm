@@ -22,9 +22,15 @@ class GaitAnalyzerTest {
 
     @Test
     fun `missed steps do not distort cadence`() {
-        val steps = SyntheticGait.steadySteps(0, 60, 110.0).filterIndexed { i, _ -> i != 20 && i != 40 }
-        val bout = analyzer.bouts(steps).single()
-        assertEquals(110.0, bout.cadenceSpm, 1.0)
+        val steady = SyntheticGait.steadySteps(0, 60, 110.0, jitterMs = 12.0, seed = 5)
+        val missed = steady.filterIndexed { i, _ -> i % 9 != 4 }
+        val doubled = (steady + steady.zipWithNext { a, b -> a + (b - a) / 5 }.filterIndexed { i, _ -> i % 11 == 3 }).sorted()
+        val reference = analyzer.bouts(steady).single()
+        for (steps in listOf(missed, doubled)) {
+            val bout = analyzer.bouts(steps).single()
+            assertEquals(110.0, bout.cadenceSpm, 1.5)
+            assertEquals(reference.intervalCv, bout.intervalCv, 0.01)
+        }
     }
 
     @Test
