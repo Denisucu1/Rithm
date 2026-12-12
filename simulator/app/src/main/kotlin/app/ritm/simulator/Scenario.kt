@@ -44,7 +44,7 @@ data class SimDay(val date: LocalDate, val sleep: SimSleep, val steps: List<SimS
 /**
  * Generates [DAYS] days of watch data ending on `endDate`. Day 1 is the earliest day.
  * Steps are written in 5-minute records: walks at a steady cadence (so they count as active
- * minutes) and light background steps while awake.
+ * minutes), light background steps while awake, and a few steps at each night-time awakening.
  */
 object ScenarioGenerator {
     const val DAYS = 90
@@ -59,7 +59,8 @@ object ScenarioGenerator {
         return dates.mapIndexed { i, date ->
             val wake = nights[i].end
             val bedtime = if (i + 1 < nights.size) nights[i + 1].start else nextOnset
-            SimDay(date, nights[i], steps(scenario, i + 1, date, wake, bedtime, rnd))
+            val night = nightSteps(nights[i], rnd)
+            SimDay(date, nights[i], night + steps(scenario, i + 1, date, wake, bedtime, rnd))
         }
     }
 
@@ -145,6 +146,14 @@ object ScenarioGenerator {
             val start = zoneStart.plus(Duration.ofMinutes((s * SLOT_MIN).toLong()))
             SimSteps(start, start.plus(Duration.ofMinutes(SLOT_MIN.toLong())), counts[s])
         }
+    }
+
+    /**
+     * A few steps at the start of each night-time awakening (a trip to the bathroom), so the
+     * least active hours are not exactly zero and relative amplitude stays realistic.
+     */
+    private fun nightSteps(night: SimSleep, rnd: Random): List<SimSteps> = night.awake.map { (from, _) ->
+        SimSteps(from, from.plus(Duration.ofMinutes(SLOT_MIN.toLong())), 15L + rnd.nextLong(50))
     }
 
     private fun Instant.truncatedToSlot(): Instant {

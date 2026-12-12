@@ -25,7 +25,13 @@ class ScenarioGeneratorTest {
                 assertEquals(d.date, d.sleep.end.atZone(zone).toLocalDate())
                 assertTrue(d.sleep.end > d.sleep.start)
                 d.steps.zipWithNext().forEach { (a, b) -> assertTrue(b.start >= a.end) }
-                assertTrue(d.steps.all { it.start >= d.sleep.end && it.count > 0 })
+                // Steps happen awake: after waking up, or during a night-time awakening.
+                assertTrue(d.steps.all { it.count > 0 })
+                assertTrue(
+                    d.steps.all { st ->
+                        st.start >= d.sleep.end || d.sleep.awake.any { (a, b) -> st.start >= a && st.end <= b }
+                    },
+                )
                 d.sleep.awake.forEach { (a, b) -> assertTrue(a >= d.sleep.start && b <= d.sleep.end && b > a) }
             }
             days.zipWithNext().forEach { (a, b) -> assertTrue(a.steps.all { it.end <= b.sleep.start }) }
