@@ -39,7 +39,7 @@ def compute_baselines(daily: pd.DataFrame, config: IndexConfig) -> pd.DataFrame:
 def score_daily(daily: pd.DataFrame, config: IndexConfig, baselines: pd.DataFrame | None = None) -> pd.DataFrame:
     """Daily rows plus `z`, `z_adj`, `in_baseline` and `scored` columns.
 
-    `z`/`z_adj` are also filled for baseline days of ready keys (useful for anomaly features);
+    `z`/`z_adj` are also filled for baseline days of ready keys;
     only rows with `scored == True` count for the change index.
     """
     if daily.empty:

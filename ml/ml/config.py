@@ -24,14 +24,6 @@ class IndexConfig:
     min_keystrokes_per_day: int = 200
     min_std_fraction: float = 0.05
 
-    # Secondary anomaly signal (ml/anomaly.py). Informational only: never affects `alert`.
-    # Off by default because docs/schema/index.json does not allow extra keys yet
-    # (see ml/CONTRACT_CHANGE_REQUEST.md).
-    include_unusual_days: bool = False
-    anomaly_contamination: float = 0.05
-    anomaly_min_days: int = 28
-    anomaly_lookback_days: int = 30
-
     # Optional weights for metrics within a source (metric -> weight; unlisted metrics weigh 1).
     # None = the contract's plain mean. See ml/weights.py and ml/CONTRACT_CHANGE_REQUEST.md.
     metric_weights: Mapping[str, float] | None = None
