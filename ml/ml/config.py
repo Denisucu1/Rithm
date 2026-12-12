@@ -23,6 +23,14 @@ class IndexConfig:
     min_keystrokes_per_day: int = 200
     min_std_fraction: float = 0.05
 
+    # Secondary anomaly signal (ml/anomaly.py). Informational only: never affects `alert`.
+    # Off by default because docs/schema/index.json does not allow extra keys yet
+    # (see ml/CONTRACT_CHANGE_REQUEST.md).
+    include_unusual_days: bool = False
+    anomaly_contamination: float = 0.05
+    anomaly_min_days: int = 28
+    anomaly_lookback_days: int = 30
+
     def with_overrides(self, **changes) -> "IndexConfig":
         return replace(self, **changes)
 

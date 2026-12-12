@@ -84,12 +84,19 @@ def compute_index(metrics: list[dict], user_id: str, *, config: IndexConfig | No
     """Change index for one user (docs/contract.md section 5).
 
     Returns exactly {"score", "signals", "alert", "reason", "baseline_ready"}, valid against
-    docs/schema/index.json. Pure apart from reading RITM_* environment defaults when `config`
+    docs/schema/index.json. With `config.include_unusual_days` an informational "unusual_days"
+    list is added; it never affects `alert`. Pure apart from reading RITM_* environment defaults when `config`
     is None. Never raises on valid input, including an empty list.
     """
     cfg = config if config is not None else IndexConfig.from_env()
     a = analyse(metrics, user_id, cfg)
-    return build_result(a)
+    result = build_result(a)
+    if cfg.include_unusual_days:
+        # Opt-in extra key, informational only (see ml/CONTRACT_CHANGE_REQUEST.md).
+        from .anomaly import unusual_days_from_analysis
+
+        result["unusual_days"] = unusual_days_from_analysis(a)
+    return result
 
 
 def build_result(a: Analysis) -> dict:
