@@ -1,4 +1,3 @@
-import { getFixtureData } from './fixtures';
 import { buildTrendFromMetrics } from './series';
 import type { AlertItem, DashboardData, IndexResponse, MetricItem } from './types';
 
@@ -35,13 +34,8 @@ export async function loadDashboardData(options: {
   apiUrl: string;
   userId: string;
   apiKey: string;
-  forceDemo: boolean;
 }): Promise<DashboardData> {
-  const { apiUrl, userId, apiKey, forceDemo } = options;
-
-  if (forceDemo) {
-    return getFixtureData(userId);
-  }
+  const { apiUrl, userId, apiKey } = options;
 
   const base = apiUrl.replace(/\/+$/, '');
   try {
@@ -68,8 +62,7 @@ export async function loadDashboardData(options: {
 
     const computed = buildTrendFromMetrics(metricsPayload.metrics);
 
-    // If the live DB only has a tiny seed (< 14 days) while stub index is ready,
-    // still surface the live index/alerts cleanly and fall back to fixture trend if empty.
+    // If the DB holds fewer than 2 days, show the latest index as a single point.
     const trend =
       computed.trend.length >= 2
         ? computed.trend
@@ -91,15 +84,17 @@ export async function loadDashboardData(options: {
       baselineStartDate: computed.baselineStartDate,
       baselineEndDate: computed.baselineEndDate,
       totalDays: computed.totalDays,
-      sourceMode: 'live',
     };
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'Backend API unreachable';
-    const fixture = getFixtureData(userId);
     return {
-      ...fixture,
-      sourceMode: 'demo',
-      fallbackReason: `API unreachable (${reason}) — showing demo fixtures.`,
+      index: null,
+      alerts: [],
+      trend: [],
+      baselineStartDate: null,
+      baselineEndDate: null,
+      totalDays: 0,
+      fallbackReason: `Backend unreachable (${reason}). Start the backend, then press Refresh.`,
     };
   }
 }

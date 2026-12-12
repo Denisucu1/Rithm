@@ -96,7 +96,6 @@ body {
   width: 190px;
 }
 
-.mode-btn,
 .icon-btn {
   height: 36px;
   padding: 0 12px;
@@ -112,20 +111,7 @@ body {
   gap: 6px;
 }
 
-.mode-btn.is-live {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #047857;
-}
-
-.mode-btn.is-demo {
-  background: #fffbeb;
-  border-color: #fcd34d;
-  color: #b45309;
-}
-
-.icon-btn:hover,
-.mode-btn:hover {
+.icon-btn:hover {
   filter: brightness(0.97);
 }
 

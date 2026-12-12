@@ -55,12 +55,11 @@ export interface UserPreset {
 }
 
 export interface DashboardData {
-  index: IndexResponse;
+  index: IndexResponse | null;
   alerts: AlertItem[];
   trend: DailyTrendPoint[];
   baselineEndDate: string | null;
   baselineStartDate: string | null;
   totalDays: number;
-  sourceMode: 'live' | 'demo';
   fallbackReason?: string;
 }

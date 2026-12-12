@@ -12,8 +12,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import {
   CartesianGrid,
@@ -80,7 +78,6 @@ function formatDateShort(iso: string): string {
 
 export function App() {
   const [selectedUserId, setSelectedUserId] = useState<string>(USER_PRESETS[0].userId);
-  const [forceDemo, setForceDemo] = useState<boolean>(false);
   const [apiUrl, setApiUrl] = useState<string>(DEFAULT_API_URL);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -104,11 +101,10 @@ export function App() {
       apiUrl,
       userId: activePreset.userId,
       apiKey: activePreset.apiKey,
-      forceDemo,
     });
     setData(result);
     setLoading(false);
-  }, [apiUrl, activePreset, forceDemo]);
+  }, [apiUrl, activePreset]);
 
   useEffect(() => {
     void refresh();
@@ -158,25 +154,6 @@ export function App() {
               placeholder="http://localhost:8000"
             />
           </label>
-
-          <button
-            type="button"
-            className={`mode-btn ${forceDemo || data?.sourceMode === 'demo' ? 'is-demo' : 'is-live'}`}
-            onClick={() => setForceDemo((prev) => !prev)}
-            title="Toggle between live backend API and standalone fixture demo mode"
-          >
-            {forceDemo || data?.sourceMode === 'demo' ? (
-              <>
-                <WifiOff size={15} />
-                Demo mode
-              </>
-            ) : (
-              <>
-                <Wifi size={15} />
-                Live API
-              </>
-            )}
-          </button>
 
           <button type="button" className="icon-btn" onClick={() => void refresh()} disabled={loading}>
             <RefreshCw size={15} className={loading ? 'spin' : ''} />
