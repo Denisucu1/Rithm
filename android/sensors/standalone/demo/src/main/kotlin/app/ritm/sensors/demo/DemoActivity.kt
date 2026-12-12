@@ -145,6 +145,7 @@ private fun MetricsTab() {
         }
         shown?.let { day ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { load(day.minusDays(7), fake = false) }) { Text("-7 days") }
                 OutlinedButton(onClick = { load(day.minusDays(1), fake = false) }) { Text("< Previous day") }
                 OutlinedButton(
                     onClick = { load(day.plusDays(1), fake = false) },
