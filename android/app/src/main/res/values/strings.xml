@@ -157,4 +157,5 @@
     <string name="settings_connection_body">Filled in once by whoever sets up the phone. You do not need to change these.</string>
     <string name="settings_language_title">App language</string>
     <string name="settings_language_system">Same as the phone</string>
+    <string name="status_sending">Sending the data now…</string>
 </resources>

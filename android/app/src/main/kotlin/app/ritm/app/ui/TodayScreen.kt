@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import app.ritm.app.settings.SyncKind
 import app.ritm.app.settings.SyncStatus
 import java.time.Instant
@@ -64,6 +66,9 @@ fun TodayScreen(modifier: Modifier = Modifier) {
     val yesterdayRows by dao.observeForDate(today.minusDays(1).toString()).collectAsStateWithLifecycle(null)
     val pending by dao.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by graph.settings.syncStatus.collectAsStateWithLifecycle()
+    val syncWork by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(SyncScheduler.NOW) }
+        .collectAsStateWithLifecycle(emptyList())
+    val syncing = syncWork.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val pendingMessage by graph.messages.pending.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
@@ -92,7 +97,7 @@ fun TodayScreen(modifier: Modifier = Modifier) {
                 if (!settings.readyToCollect) {
                     Text(stringResource(R.string.today_setup_needed), color = MaterialTheme.colorScheme.error)
                 }
-                SyncStatusCard(pending = pending, sync = sync)
+                SyncStatusCard(pending = pending, sync = sync, syncing = syncing)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { SyncScheduler.syncNow(context) }) { Text(stringResource(R.string.today_sync_now)) }
                     OutlinedButton(
@@ -123,12 +128,15 @@ fun TodayScreen(modifier: Modifier = Modifier) {
 
 /** One sentence about what is waiting, one about the last attempt, in plain words. */
 @Composable
-private fun SyncStatusCard(pending: Int, sync: SyncStatus?) {
+private fun SyncStatusCard(pending: Int, sync: SyncStatus?, syncing: Boolean) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (pending == 0) stringResource(R.string.status_all_sent)
-                else pluralStringResource(R.plurals.status_waiting, pending, pending),
+                when {
+                    syncing -> stringResource(R.string.status_sending)
+                    pending == 0 -> stringResource(R.string.status_all_sent)
+                    else -> pluralStringResource(R.plurals.status_waiting, pending, pending)
+                },
                 style = MaterialTheme.typography.bodyLarge,
             )
             val outcome = when (sync?.kind) {

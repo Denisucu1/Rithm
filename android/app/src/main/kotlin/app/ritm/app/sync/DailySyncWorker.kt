@@ -66,7 +66,7 @@ private suspend fun CoroutineWorker.checkForMessage(apiUrl: String, apiKey: Stri
 
 object SyncScheduler {
     private const val DAILY = "ritm-daily-sync"
-    private const val NOW = "ritm-sync-now"
+    const val NOW = "ritm-sync-now"
 
     private val networkConstraint = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)

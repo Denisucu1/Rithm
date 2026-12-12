@@ -157,4 +157,5 @@
     <string name="settings_connection_body">Se completează o singură dată, de cine instalează telefonul. Nu trebuie schimbate.</string>
     <string name="settings_language_title">Limba aplicației</string>
     <string name="settings_language_system">La fel ca telefonul</string>
+    <string name="status_sending">Se trimit datele acum…</string>
 </resources>
