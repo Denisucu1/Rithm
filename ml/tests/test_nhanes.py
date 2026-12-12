@@ -9,16 +9,11 @@ from ml.nhanes import (
     assign_clock_hour,
     check_clock_alignment,
     clean,
-    PROFILE_OUTCOMES,
     cohort_funnel,
-    daily_values,
     discover_cycles,
     m10_l5_ra,
     ols,
     participant_features,
-    profile_frame,
-    profile_spread,
-    self_reported_activity_level,
     suggested_weights,
 )
 
@@ -129,68 +124,3 @@ def test_suggested_weights_scale_and_clip():
     assert w == {"steps": 2.0, "m10_activity": 1.0, "relative_amplitude": 0.0}
     assert suggested_weights({"total_mims_day": -1, "m10": 0, "ra": 0}) == {
         "steps": 1.0, "m10_activity": 1.0, "relative_amplitude": 1.0}
-
-
-def test_self_reported_activity_level():
-    paq = pd.DataFrame({
-        "SEQN": [1.0, 2.0, 3.0, 4.0, 5.0],
-        "PAQ605": [2, 2, 2, 2, 1],
-        "PAQ650": [1, 2, 2, 9, 2],
-        "PAQ620": [2, 2, 2, 2, 2],
-        "PAQ635": [2, 1, 2, 2, 2],
-        "PAQ665": [2, 2, 2, 2, 2],
-    })
-    levels = self_reported_activity_level(paq)["activity_level"].tolist()
-    assert levels[:3] == [2.0, 1.0, 0.0]
-    assert np.isnan(levels[3])  # "don't know" -> missing
-    assert levels[4] == 2.0  # vigorous work counts as vigorous
-
-
-def test_daily_values_per_day_rhythm_and_sleep():
-    hourly, _ = _hours()
-    valid = pd.DataFrame({"SEQN": [1.0, 1.0], "PAXDAYD": ["2", "3"], "PAXMTSD": [1320.0, 1320.0],
-                          "PAXSWMD": [480.0, 420.0]})
-    d = daily_values(valid, hourly).sort_values("day")
-    assert d["day"].tolist() == [2, 3]
-    assert d["sleep_minutes"].tolist() == [480.0, 420.0]
-    assert d["m10"].tolist() == [100.0, 100.0]
-    assert d["ra"].iloc[0] == pytest.approx(90 / 110)
-
-
-def _profile_data(n=400, days=7, seed=0):
-    """Usual level = 50 + 2 * (age - 70) + person effect (SD 10); daily noise SD 5."""
-    rng = np.random.default_rng(seed)
-    seqn = np.arange(n, dtype=float)
-    age = rng.uniform(60, 80, n)
-    usual = 50 + 2 * (age - 70) + rng.normal(0, 10, n)
-    daily = pd.DataFrame({"SEQN": np.repeat(seqn, days), "day": np.tile(np.arange(days), n)})
-    for y in PROFILE_OUTCOMES:
-        daily[y] = np.repeat(usual, days) + rng.normal(0, 5, n * days)
-    people = pd.DataFrame({"SEQN": seqn, "RIDAGEYR": age, "RIAGENDR": rng.integers(1, 3, n)})
-    bmx = pd.DataFrame({"SEQN": seqn, "BMXHT": rng.normal(165, 9, n), "BMXWT": rng.normal(75, 12, n)})
-    level = pd.DataFrame({"SEQN": seqn, "activity_level": rng.integers(0, 3, n).astype(float)})
-    return people, bmx, level, daily
-
-
-def test_profile_frame_drops_incomplete_people():
-    people, bmx, level, daily = _profile_data(n=10)
-    level.loc[0, "activity_level"] = np.nan
-    df = profile_frame(people, bmx, level, daily)
-    assert len(df) == 9 and 0.0 not in set(df["SEQN"])
-    assert set(df["female"]) <= {0.0, 1.0}
-
-
-def test_profile_spread_separates_explained_and_personal_spread():
-    people, bmx, level, daily = _profile_data()
-    df = profile_frame(people, bmx, level, daily)
-    res = profile_spread(df, daily, sets={"age + sex": ["age", "female"]}, n_repeats=2)
-    row = res[res["metric"] == PROFILE_OUTCOMES[0]]
-    none, prof = row.iloc[0], row.iloc[1]
-    assert none["profile"] == "(no profile)" and none["cv_r2"] == pytest.approx(0.0, abs=1e-12)
-    # Age explains 2*SD(age)=~11.5 of a total ~15.6 between-person SD: R2 ~ 0.55.
-    assert 0.45 < prof["cv_r2"] < 0.65
-    assert prof["personal_day_sd"] == pytest.approx(5, rel=0.1)
-    # Left: person effect 10 plus the mean of 7 noisy days (5 / sqrt 7) -> ~10.2.
-    assert prof["between_sd_left"] == pytest.approx(10.2, rel=0.1)
-    assert prof["ratio"] == pytest.approx(prof["between_sd_left"] / prof["personal_day_sd"])
-    assert prof["prior_worth_days"] == pytest.approx(1 / prof["ratio"] ** 2)
