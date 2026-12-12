@@ -1,6 +1,7 @@
 package app.ritm.sensors
 
 import android.content.Context
+import app.ritm.core.contract.DeviceType
 import app.ritm.core.contract.SensorRepository
 import app.ritm.sensors.data.SensorDatabase
 import app.ritm.sensors.gait.GaitCollector
@@ -22,7 +23,11 @@ object RitmSensors {
             listOf(
                 GaitCollector(GaitStore(db.gaitDao(), config.zone), factory),
                 SleepActivityCollector(
-                    health = HealthConnectSource(app, config.zone),
+                    health = HealthConnectSource(
+                        app,
+                        config.zone,
+                        if (config.virtualWatchOnly) listOf(DeviceType.WATCH_VIRTUAL) else listOf(DeviceType.WATCH, DeviceType.WATCH_VIRTUAL),
+                    ),
                     screen = screen,
                     phoneSteps = StepCounterStore(db.stepCounterDao(), config.zone),
                     factory = factory,

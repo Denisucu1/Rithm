@@ -13,6 +13,11 @@ data class SensorConfig(
     val userId: String,
     val phoneDeviceId: String,
     val zone: ZoneId = ZoneId.systemDefault(),
+    /**
+     * Demo only: read just the virtual watch from simulator/ and ignore a real watch. Off by
+     * default, which follows the contract (a real watch wins).
+     */
+    val virtualWatchOnly: Boolean = false,
 ) {
     init {
         require(ID_PATTERN.matches(userId)) { "userId is not a valid pseudonymous id" }

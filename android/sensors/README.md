@@ -56,6 +56,10 @@ startActivity(SensorPermissions.usageAccessSettingsIntent()) // screen metrics n
 GaitLiveScreen()                           // the "Gait live" demo screen; add a navigation entry
 ```
 
+For demos on a phone that also has a real watch, `SensorConfig(..., virtualWatchOnly = true)`
+reads only the virtual watch from `simulator/`. The default follows the contract: a real watch
+wins.
+
 The library manifest already declares its permissions, the Health Connect rationale activity and
 the Android 14 permission-usage alias; they merge into the app.
 
@@ -84,6 +88,9 @@ Integration notes for the Gradle root:
   counter readings that cover the day, otherwise they are omitted.
 - `walking_minutes` from background sampling is an estimate (60 s sampled per 15 min, scaled up)
   and needs at least one hour of coverage.
+- When a watch app stores steps in long blocks (seen on a phone with Samsung Health: one block
+  for the whole day), only `steps` is produced; `active_minutes`, `m10_activity` and
+  `relative_amplitude` are omitted because hours and minutes cannot be told apart.
 - `active_minutes` is only produced from a watch: step-counter readings are minutes apart, so
   minutes at 100+ steps/min cannot be measured on a phone alone.
 - Phone sleep is the longest night screen-off gap (3 to 16 h). It cannot tell lying awake from

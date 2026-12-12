@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -117,10 +119,11 @@ private fun MetricsTab() {
     val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf<List<Metric>?>(null) }
     var title by remember { mutableStateOf("") }
-    val config = remember { SensorConfig(userId = "demo-user-001", phoneDeviceId = "phone-demo") }
+    var virtualOnly by remember { mutableStateOf(false) }
 
     fun load(date: LocalDate, fake: Boolean) {
-        title = (if (fake) "Fake repository, " else "Real sensors, ") + date
+        val config = SensorConfig(userId = "demo-user-001", phoneDeviceId = "phone-demo", virtualWatchOnly = virtualOnly)
+        title = (if (fake) "Fake repository, " else if (virtualOnly) "Virtual watch only, " else "Real sensors, ") + date
         rows = null
         scope.launch {
             val repo = if (fake) FakeSensorRepository.fromAssets(context) else RitmSensors.repository(context, config)
@@ -136,6 +139,10 @@ private fun MetricsTab() {
             Button(onClick = { load(LocalDate.now().minusDays(1), fake = false) }) { Text("Yesterday") }
             Button(onClick = { load(LocalDate.now(), fake = false) }) { Text("Today") }
             OutlinedButton(onClick = { load(LocalDate.now().minusDays(1), fake = true) }) { Text("Fake") }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(checked = virtualOnly, onCheckedChange = { virtualOnly = it })
+            Text("Use virtual watch only (demo)")
         }
         if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleMedium)
         rows?.let { list ->
