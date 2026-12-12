@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ritm_keyboard_name">Ritm keyboard</string>
+    <string name="ritm_keyboard_subtype_ro">Romanian (QWERTY)</string>
+    <string name="ritm_keyboard_subtype_en">English (QWERTY)</string>
+</resources>

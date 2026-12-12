@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ritm settings</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="page">
+  <h1>Ritm typing rhythm</h1>
+  <p class="note">
+    Ritm measures only <strong>how</strong> you type: when each key goes down and up, and whether it
+    was a backspace. It never records which keys you press or what you write, and it ignores
+    password fields completely. Ritm flags changes and recommends a consultation; it is not a
+    medical device.
+  </p>
+  <form id="form">
+    <label>Backend URL <input id="apiUrl" type="url" placeholder="http://localhost:8000"></label>
+    <label>API key <input id="apiKey" type="password" autocomplete="off"></label>
+    <label>User id <input id="userId" type="text" placeholder="demo-user-001" autocomplete="off"></label>
+    <p class="hint">A code, not a name or email (letters, digits, - _ . :). Device id: <code id="deviceId"></code></p>
+    <label class="row"><input id="dryRun" type="checkbox"> Dry run (print metrics in the service worker console, upload nothing)</label>
+    <label class="row"><input id="paused" type="checkbox"> Pause recording</label>
+    <div class="buttons">
+      <button type="submit">Save</button>
+      <button type="button" id="clear">Delete stored timings</button>
+    </div>
+    <p id="status" class="status"></p>
+  </form>
+  <script type="module" src="dist/options.js"></script>
+</body>
+</html>

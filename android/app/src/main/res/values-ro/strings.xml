@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">Azi</string>
+    <string name="tab_typing">Ritm tastare</string>
+    <string name="tab_settings">Setări</string>
+
+    <string name="onboarding_title">Bun venit în Ritm</string>
+    <string name="onboarding_intro">Ritm învață ritmul tău obișnuit din felul în care folosești telefonul și observă dacă acesta se schimbă constant timp de câteva săptămâni. Nu trebuie să faci nimic: fără teste și fără chestionare.</string>
+    <string name="onboarding_collected_title">Ce colectează Ritm</string>
+    <string name="onboarding_collected_typing">Ritmul tastării de la tastatura Ritm: cât ții apăsată o tastă, pauzele dintre taste și cât de des ștergi. Doar timpi.</string>
+    <string name="onboarding_collected_daily">Totaluri zilnice pentru mers, somn, activitate și folosirea ecranului, plus rezumate despre cât de departe de casă ai ajuns.</string>
+    <string name="onboarding_collected_ids">Un cod aleator pentru tine și pentru acest telefon, niciodată numele sau numărul tău.</string>
+    <string name="onboarding_not_collected_title">Ce nu colectează Ritm niciodată</string>
+    <string name="onboarding_not_text">Ce scrii: nicio literă, cuvânt sau mesaj, nici măcar pe telefon.</string>
+    <string name="onboarding_not_passwords">Nimic din câmpurile de parolă: tastatura le ignoră complet.</string>
+    <string name="onboarding_not_gps">Unde te afli: locațiile GPS și adresa de acasă rămân pe telefon; se trimit doar rezumate zilnice.</string>
+    <string name="onboarding_not_names">Contacte, poze, apeluri sau conținutul aplicațiilor.</string>
+    <string name="onboarding_purpose">Ritm semnalează schimbări și recomandă un consult. Nu este un dispozitiv medical și nu numește nicio afecțiune. Familia primește o alertă doar când mai multe semnale rămân sub nivelul tău obișnuit timp de săptămâni.</string>
+    <string name="onboarding_withdraw">Poți opri colectarea sau retrage acordul oricând din Setări; retragerea șterge tot ce așteaptă pe telefon.</string>
+    <string name="onboarding_agree">Am înțeles și sunt de acord</string>
+
+    <string name="today_title">Azi</string>
+    <string name="today_purpose">Ritm compară fiecare zi cu ritmul tău obișnuit. Semnalează schimbări și recomandă un consult; o singură zi neobișnuită nu înseamnă nimic.</string>
+    <string name="today_setup_needed">Completează codul de utilizator în Setări ca să pornească colectarea.</string>
+    <string name="today_pending">În așteptare: %1$d</string>
+    <string name="today_last_sync">Ultima sincronizare: %1$s</string>
+    <string name="today_never_synced">niciodată</string>
+    <string name="today_sync_now">Sincronizează acum</string>
+    <string name="today_collect_sensors">Colectează semnalele zilnice</string>
+    <string name="today_section_today">Azi</string>
+    <string name="today_section_yesterday">Ieri</string>
+    <string name="today_empty">Nimic colectat încă.</string>
+    <string name="state_pending">în așteptare</string>
+    <string name="state_sent">trimis</string>
+    <string name="state_rejected">refuzat de server</string>
+
+    <string name="settings_title">Setări</string>
+    <string name="settings_api_url">Adresa serverului</string>
+    <string name="settings_api_key">Cheia API</string>
+    <string name="settings_user_id">Cod utilizator</string>
+    <string name="settings_user_id_hint">Un cod, nu un nume sau e-mail (litere, cifre, - _ . :)</string>
+    <string name="settings_user_id_invalid">Folosește doar litere, cifre și - _ . : (maxim 64)</string>
+    <string name="settings_device_id">Codul acestui telefon: %1$s</string>
+    <string name="settings_save">Salvează</string>
+    <string name="settings_saved">Salvat</string>
+    <string name="settings_pause">Oprește temporar colectarea</string>
+    <string name="settings_keyboard_title">Tastatura Ritm</string>
+    <string name="settings_keyboard_enabled">Activată. Se măsoară doar timpii apăsărilor; parolele sunt ignorate.</string>
+    <string name="settings_keyboard_disabled">Încă neactivată. Pornește \"Ritm keyboard\", apoi alege-o.</string>
+    <string name="settings_keyboard_enable">Activează tastatura</string>
+    <string name="settings_keyboard_choose">Alege tastatura</string>
+    <string name="settings_withdraw_title">Retrage acordul</string>
+    <string name="settings_withdraw_body">Oprește colectarea și șterge toate valorile care încă așteaptă pe telefon.</string>
+    <string name="settings_withdraw_button">Retrage acordul și șterge</string>
+    <string name="settings_footer">Ritm semnalează schimbări și recomandă un consult. Nu este un dispozitiv medical.</string>
+    <string name="typing_title">Ritmul tastării</string>
+    <string name="typing_subtitle">Ultimele 60 de secunde tastate cu tastatura Ritm, în timp real: doar timpi.</string>
+    <string name="typing_not_recording">Nu se înregistrează: dă-ți acordul, completează codul de utilizator și verifică să nu fie oprită colectarea.</string>
+    <string name="typing_hold">Timp de apăsare (median)</string>
+    <string name="typing_flight">Timp între taste (median)</string>
+    <string name="typing_backspace">Rata de ștergere</string>
+    <string name="typing_keystrokes">Apăsări, ultimele 60 s</string>
+    <string name="typing_chart_title">Ultimele 60 de secunde (ms)</string>
+    <string name="typing_legend_hold">apăsare</string>
+    <string name="typing_legend_flight">între taste</string>
+    <string name="typing_legend_backspace">ștergere</string>
+    <string name="typing_practice_label">Scrie aici cu tastatura Ritm</string>
+    <string name="typing_privacy_note">Ritm nu vede niciodată literele pe care le scrii, nici aici, nici altundeva; măsoară doar când apeși și când eliberezi tastele.</string>
+</resources>

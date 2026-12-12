@@ -2,20 +2,50 @@
 
 **Owner:** Person 3 · **Branch:** `feat/backend`
 
-## Purpose
-Family-facing web view of one monitored person: per-source trends against the personal baseline,
-the current change index and any alerts. Reads only the backend API (`docs/contract.md` section 4).
+Family-facing React + Vite + TypeScript + Recharts web view of one monitored person:
+- Monitored user selector (`demo-user-001`, `sim-user-002`, `demo-user-baseline`).
+- Change-index trend chart with the 14-day personal baseline period shaded and the `-1.5` alert
+  threshold marked.
+- Per-signal z-score lines (`keyboard`, `gait`, `gps`, `sleep`, `activity`, `screen`) with toggle
+  pills.
+- Alert banner (*"Sustained change detected — we recommend a consultation"*) and alert history list.
+- Automatic **Demo mode** backed by local fixtures whenever the backend API is unreachable (can also
+  be toggled manually in the top bar).
 
-## Deliverables
-- Overview: score, per-source signals, baseline status ("Building a personal baseline: 9 of 14
-  days").
-- Trend charts per source with the baseline band.
-- Alerts list. Alert copy flags the change and recommends a consultation with a doctor; it never
-  names a condition.
-- Runs standalone from `docs/examples/metrics_sample.json` and `docs/examples/index_sample.json`
-  (fixture mode) without a backend.
-- Clear statement in the UI that Ritm flags changes and recommends a consultation; it does not
-  replace a medical assessment.
+Ritm flags sustained changes and recommends a consultation with a doctor. It is not a medical device
+and does not replace a medical assessment.
 
-## Start
-TBD by Person 3 (stack to be chosen; keep it a static build served on a dev port).
+## Quick start (one-command local run)
+
+```bash
+cd dashboard && npm install && npm run dev
+```
+
+Opens on `http://localhost:5173`. By default it connects to `http://localhost:8000` (override with
+`VITE_API_URL` or the Backend URL input in the header). If the backend is not running, the dashboard
+automatically switches to Demo mode so it can be demonstrated standalone.
+
+## Production build & deployment (Render / Railway / Vercel)
+
+```bash
+cd dashboard
+npm run build
+```
+
+Serve the static `dashboard/dist/` output on any static host (Render Static Site, Railway, Vercel,
+or Netlify) with `VITE_API_URL=https://<your-backend-domain>`.
+
+## Summary
+
+### What works
+- Monitored user selector, live backend integration (`GET /users/{id}/index`, `/metrics`, `/alerts`), and one-click/automatic Demo mode fallback when the backend is unreachable.
+- Change-index trend chart with the 14-day personal baseline shaded and the `-1.5` alert threshold marked.
+- Interactive per-signal z-score lines (`keyboard`, `gait`, `gps`, `sleep`, `activity`, `screen`), latest signal snapshot, consultation-focused alert banner, and alert history.
+
+### What is faked
+- In Demo mode (or when the backend is unreachable), `src/fixtures.ts` provides deterministic 60-day, 45-day, and 9-day synthetic histories anchored to `docs/examples/index_sample.json`.
+
+### Known limitations
+- Because `GET /users/{id}/index` returns only the latest point, multi-day trend lines in Live mode are computed client-side from `GET /users/{id}/metrics` using the 14-day baseline rules from `docs/contract.md` section 5.2.
+- API keys for demo presets are embedded in `src/fixtures.ts` for hackathon convenience only.
+
