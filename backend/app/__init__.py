@@ -1,0 +1,1 @@
+"""Ritm backend FastAPI application."""
