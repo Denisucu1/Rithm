@@ -1,14 +1,18 @@
 package app.ritm.app.messages
 
 import android.Manifest
+import android.app.LocaleManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.os.LocaleList
 import android.os.Build
 import android.widget.RemoteViews
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -23,7 +27,23 @@ object GentleNotifier {
     const val EXTRA_OPEN_MESSAGE = "app.ritm.app.OPEN_MESSAGE"
     private const val NOTIFICATION_ID = 4201
 
-    fun ensureChannel(context: Context) {
+    /**
+     * The language chosen in Settings, also when posting from a background sync: the application
+     * context there may still carry the phone's language.
+     */
+    fun inAppLanguage(context: Context): Context {
+        val tags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty()
+        } else {
+            AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        }
+        if (tags.isEmpty()) return context
+        val config = Configuration(context.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tags)) }
+        return context.createConfigurationContext(config)
+    }
+
+    fun ensureChannel(base: Context) {
+        val context = inAppLanguage(base)
         val channel = NotificationChannel(
             CHANNEL_ID,
             context.getString(R.string.message_channel_name),
@@ -43,9 +63,10 @@ object GentleNotifier {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /** Returns false when notifications are not allowed; the message still shows in the app. */
-    fun post(context: Context, message: GentleMessage): Boolean {
-        if (!canPost(context)) return false
-        ensureChannel(context)
+    fun post(base: Context, message: GentleMessage): Boolean {
+        if (!canPost(base)) return false
+        ensureChannel(base)
+        val context = inAppLanguage(base)
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java)
