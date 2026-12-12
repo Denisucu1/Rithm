@@ -100,7 +100,8 @@ cycle, test scores are not clinical assessments, association not causation, unwe
   reset alerts. `as_of` is the latest date over all sources, so a source whose data for that day
   has not arrived yet has a run of 0 until it does.
 - **Fixed baseline.** The baseline is never updated after the first 14 days, and weekday/weekend
-  differences are not modelled (they widen sigma, especially for sleep timing).
+  differences are not modelled (they widen sigma, especially for sleep timing). An optional
+  rolling baseline is proposed in `CONTRACT_CHANGE_REQUEST.md` section 3.
 - **Unusual days are relative.** The Isolation Forest flags the most unusual ~5% of a person's
   days, so a stable history still gets a few flags. That is acceptable only because the signal is
   informational and off by default.
