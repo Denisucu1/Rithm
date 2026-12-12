@@ -14,6 +14,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.WindowInsets
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 
 /**
@@ -99,6 +100,12 @@ class KeyboardView(
 
         var downTs = 0L
         val isBackspace = spec.action == KeyAction.Backspace
+        val alternates = (spec.action as? KeyAction.Text)?.alternates.orEmpty()
+        var popup: AlternatesPopup? = null
+        val longPress = Runnable {
+            popup = AlternatesPopup(key, alternates.map(::caseOf)).also { it.show() }
+            key.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
         // Only keys that type or delete are timed; Shift and layer switches are not typing rhythm
         // (the Chrome extension skips modifier keys the same way).
         val timed = spec.action !is KeyAction.Shift && spec.action !is KeyAction.ToSymbols &&
@@ -119,18 +126,30 @@ class KeyboardView(
                         onAction(KeyAction.Backspace)
                         repeatHandler.postDelayed(repeat, REPEAT_DELAY_MS)
                     }
+                    if (alternates.isNotEmpty()) repeatHandler.postDelayed(longPress, LONG_PRESS_MS)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    popup?.select(event.rawX)
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     val upTs = SystemClock.uptimeMillis()
                     repeatHandler.removeCallbacks(repeat)
+                    repeatHandler.removeCallbacks(longPress)
                     v.background = idle()
                     if (timed) onTiming(downTs, upTs, isBackspace)
-                    if (!isBackspace) handle(spec.action)
+                    // A diacritic picked from the long-press popup replaces the base letter.
+                    val picked = popup?.let { p -> p.dismiss(); alternates[p.selected] }
+                    popup = null
+                    if (!isBackspace) handle(picked?.let { KeyAction.Text(it) } ?: spec.action)
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     repeatHandler.removeCallbacks(repeat)
+                    repeatHandler.removeCallbacks(longPress)
+                    popup?.dismiss()
+                    popup = null
                     v.background = idle()
                     true
                 }
@@ -138,6 +157,63 @@ class KeyboardView(
             }
         }
         return key
+    }
+
+    private fun caseOf(letter: String): String =
+        if (shiftState != ShiftState.OFF && !symbolsLayer) letter.uppercase() else letter
+
+    /**
+     * Small row of diacritics shown above a held key. The finger slides over it; the letter under
+     * the finger is highlighted and is typed when the finger lifts.
+     */
+    private inner class AlternatesPopup(private val anchor: TextView, private val labels: List<String>) {
+        var selected = 0
+            private set
+        private val cellWidth = maxOf(anchor.width, dp(48))
+        private val cellHeight = dp(56)
+        private val cells = labels.map { label ->
+            TextView(context).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            }
+        }
+        private val window = PopupWindow(
+            LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat()
+                    setColor(Color.parseColor("#3A4749"))
+                }
+                cells.forEach { addView(it, LayoutParams(cellWidth, cellHeight)) }
+            },
+            cellWidth * labels.size,
+            cellHeight,
+        ).apply { isClippingEnabled = false }
+
+        fun show() {
+            val loc = IntArray(2)
+            anchor.getLocationInWindow(loc)
+            window.showAtLocation(anchor, Gravity.NO_GRAVITY, loc[0], loc[1] - cellHeight - dp(6))
+            highlight()
+        }
+
+        fun select(rawX: Float) {
+            val loc = IntArray(2)
+            anchor.getLocationOnScreen(loc)
+            selected = ((rawX - loc[0]) / cellWidth).toInt().coerceIn(0, labels.lastIndex)
+            highlight()
+        }
+
+        fun dismiss() = window.dismiss()
+
+        private fun highlight() = cells.forEachIndexed { i, cell ->
+            cell.background = if (i == selected) GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(Color.parseColor("#5E8B7E"))
+            } else null
+        }
     }
 
     private fun handle(action: KeyAction) {
@@ -183,5 +259,6 @@ class KeyboardView(
         const val REPEAT_DELAY_MS = 450L
         const val REPEAT_INTERVAL_MS = 60L
         const val DOUBLE_TAP_MS = 350L
+        const val LONG_PRESS_MS = 400L
     }
 }

@@ -24,7 +24,8 @@ timestamps and an `is_backspace` flag, and aggregates them on-device into hourly
 
 What works:
 - `RitmInputMethodService`: a QWERTY IME written from scratch (FlorisBoard was only a design
-  reference) with a Romanian diacritics row (ă â î ș ț), shift and caps lock, auto-capitalisation,
+  reference) with Romanian diacritics on long press like common phone keyboards (hold a for ă/â,
+  i for î, s for ș, t for ț, slide to pick), shift and caps lock, auto-capitalisation,
   a digits/symbols layer, backspace with key repeat, and the editor's Enter action.
 - `KeyboardView` reports each press on two separate channels: the key action edits the field;
   the timing channel gets only `(downTs, upTs, isBackspace)` from `SystemClock.uptimeMillis()`.
