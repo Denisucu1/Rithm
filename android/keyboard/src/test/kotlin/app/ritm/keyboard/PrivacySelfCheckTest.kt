@@ -101,6 +101,25 @@ class PrivacySelfCheckTest {
         )
     }
 
+    @Test
+    fun `usual-keyboard prototype never reads text, descriptions or the screen`() {
+        val systemDir = File(keyboardMain, "system")
+        val forbidden = Regex("""\.text\b|getText|beforeText|contentDescription|\bsource\b|getSource|AccessibilityNodeInfo|rootInActiveWindow|getWindows|\bwindows\b""")
+        val offenders = systemDir.walk().filter { it.extension == "kt" }
+            .flatMap { f -> codeLines(f).filter { forbidden.containsMatchIn(it) }.map { "${f.name}: $it" } }.toList()
+        assertTrue("prototype reads text or screen content: $offenders", offenders.isEmpty())
+
+        val config = File(repoRoot, "android/keyboard/src/main/res/xml/ritm_accessibility.xml").readText()
+        assertTrue(config.contains("""android:canRetrieveWindowContent="false""""))
+        assertTrue(!config.contains("typeAllMask") && !config.contains("flagRequestFilterKeyEvents"))
+    }
+
+    @Test
+    fun `usual-keyboard prototype does not upload anything`() {
+        val sources = File(keyboardMain, "system").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        assertTrue(!Regex("""deliver\(|flush|KeyboardMetrics""").containsMatchIn(sources))
+    }
+
     // ---- 3. Behaviour: what leaves the recorder is numbers only ----
 
     @Test

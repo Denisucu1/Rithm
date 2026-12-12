@@ -47,3 +47,15 @@ Known limitations:
   same hour replaces the earlier upload with fewer keystrokes.
 - No suggestions, long-press alternates or emoji; the layout is fixed QWERTY.
 - Not yet exercised on a physical device in this branch's automated checks (unit tests only).
+
+## Prototype: usual keyboard (Gboard) via accessibility
+
+`system/` holds an opt-in accessibility service (`SystemTypingService`) that measures typing rhythm
+while the user keeps their own keyboard. It uses only the event time, the net character-count change
+and the password flag of text-change events, cannot read the screen (`canRetrieveWindowContent=false`)
+and is off while the Ritm keyboard is the current keyboard. It measures keystrokes, deletion rate and
+the press-to-press interval (no hold time), shows them live in the app and **uploads nothing**: this
+source is not in the contract yet. Proposal for Person 4: [`CONTRACT_CHANGE_REQUEST.md`](CONTRACT_CHANGE_REQUEST.md).
+
+To try it: Settings in the app -> "Open Accessibility settings" -> "Ritm typing rhythm (usual keyboard)".
+On Android 13+ with a sideloaded APK, first allow restricted settings in Ritm's app info.
