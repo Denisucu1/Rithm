@@ -36,6 +36,11 @@ cd android/sensors/standalone
 Requirements: JDK 17+ and the Android SDK (platform 37.2) with `sdk.dir` in
 `android/sensors/standalone/local.properties` (not committed).
 
+To try it on a phone before android/app exists, install the test app **Ritm sensors demo**
+(`./gradlew :demo:installDebug`). Its tabs: Gait live, Setup (permissions, background sampling)
+and Daily metrics (real sensors for yesterday or today, or the fake repository). It is a test
+harness only, not part of the product.
+
 ### Using it from android/app (Person 1)
 ```kotlin
 // Real sensors (pseudonymous ids come from the app; never personal data).
