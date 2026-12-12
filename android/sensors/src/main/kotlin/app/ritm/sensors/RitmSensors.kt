@@ -5,6 +5,8 @@ import app.ritm.core.contract.SensorRepository
 import app.ritm.sensors.data.SensorDatabase
 import app.ritm.sensors.gait.GaitCollector
 import app.ritm.sensors.gait.GaitStore
+import app.ritm.sensors.gps.GpsCollector
+import app.ritm.sensors.gps.MobilityStore
 import app.ritm.sensors.activity.StepCounterStore
 import app.ritm.sensors.health.HealthConnectSource
 import app.ritm.sensors.screen.ScreenEventReader
@@ -27,6 +29,7 @@ object RitmSensors {
                     zone = config.zone,
                 ),
                 ScreenCollector(screen, factory, config.zone),
+                GpsCollector(MobilityStore(db, config.zone), factory),
             ),
         )
     }
