@@ -55,4 +55,17 @@
     <string name="settings_withdraw_body">Stops collection and deletes every metric still waiting on this phone.</string>
     <string name="settings_withdraw_button">Withdraw consent and delete</string>
     <string name="settings_footer">Ritm flags changes and recommends a consultation. It is not a medical device.</string>
+    <string name="typing_title">Typing rhythm</string>
+    <string name="typing_subtitle">Live view of the last 60 seconds typed with the Ritm keyboard: timings only.</string>
+    <string name="typing_not_recording">Not recording: give consent, set a user id and make sure collection is not paused.</string>
+    <string name="typing_hold">Hold time (median)</string>
+    <string name="typing_flight">Flight time (median)</string>
+    <string name="typing_backspace">Backspace rate</string>
+    <string name="typing_keystrokes">Keystrokes, last 60 s</string>
+    <string name="typing_chart_title">Last 60 seconds (ms)</string>
+    <string name="typing_legend_hold">hold</string>
+    <string name="typing_legend_flight">flight</string>
+    <string name="typing_legend_backspace">backspace</string>
+    <string name="typing_practice_label">Type here with the Ritm keyboard</string>
+    <string name="typing_privacy_note">Ritm never sees the letters you type here or anywhere else; it only measures when keys go down and up.</string>
 </resources>

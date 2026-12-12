@@ -53,4 +53,17 @@
     <string name="settings_withdraw_body">Oprește colectarea și șterge toate valorile care încă așteaptă pe telefon.</string>
     <string name="settings_withdraw_button">Retrage acordul și șterge</string>
     <string name="settings_footer">Ritm semnalează schimbări și recomandă un consult. Nu este un dispozitiv medical.</string>
+    <string name="typing_title">Ritmul tastării</string>
+    <string name="typing_subtitle">Ultimele 60 de secunde tastate cu tastatura Ritm, în timp real: doar timpi.</string>
+    <string name="typing_not_recording">Nu se înregistrează: dă-ți acordul, completează codul de utilizator și verifică să nu fie oprită colectarea.</string>
+    <string name="typing_hold">Timp de apăsare (median)</string>
+    <string name="typing_flight">Timp între taste (median)</string>
+    <string name="typing_backspace">Rata de ștergere</string>
+    <string name="typing_keystrokes">Apăsări, ultimele 60 s</string>
+    <string name="typing_chart_title">Ultimele 60 de secunde (ms)</string>
+    <string name="typing_legend_hold">apăsare</string>
+    <string name="typing_legend_flight">între taste</string>
+    <string name="typing_legend_backspace">ștergere</string>
+    <string name="typing_practice_label">Scrie aici cu tastatura Ritm</string>
+    <string name="typing_privacy_note">Ritm nu vede niciodată literele pe care le scrii, nici aici, nici altundeva; măsoară doar când apeși și când eliberezi tastele.</string>
 </resources>
