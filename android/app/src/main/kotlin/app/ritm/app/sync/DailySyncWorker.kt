@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.ritm.app.api.RitmApiFactory
 import app.ritm.app.appGraph
+import app.ritm.app.settings.SyncKind
 import app.ritm.app.messages.AlertChecker
 import app.ritm.app.messages.GentleNotifier
 import app.ritm.keyboard.RitmKeyboard
@@ -36,19 +37,18 @@ class DailySyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         RitmKeyboard.flushNow()
 
         if (!settings.readyToUpload) {
-            graph.settings.recordSync("Not uploaded: backend URL or API key missing")
+            graph.settings.recordSync(SyncKind.NOT_CONFIGURED)
             return Result.success()
         }
         val uploader = Uploader(graph.queueStore, RitmApiFactory.create(settings.apiUrl), settings.apiKey)
         return when (val outcome = uploader.uploadAll()) {
             is UploadOutcome.Done -> {
-                val rejected = if (outcome.rejected > 0) ", ${outcome.rejected} rejected" else ""
-                graph.settings.recordSync("Uploaded ${outcome.sent} metrics$rejected")
+                graph.settings.recordSync(SyncKind.UPLOADED, sent = outcome.sent, refused = outcome.rejected)
                 checkForMessage(settings.apiUrl, settings.apiKey, settings.userId)
                 Result.success()
             }
             is UploadOutcome.RetryLater -> {
-                graph.settings.recordSync("Will retry: ${outcome.reason}")
+                graph.settings.recordSync(SyncKind.RETRY_LATER, sent = outcome.sent)
                 Result.retry()
             }
         }

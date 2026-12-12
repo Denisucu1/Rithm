@@ -30,8 +30,11 @@ data class Settings(
     }
 }
 
+/** What happened at the last upload attempt; the UI turns it into plain words. */
+enum class SyncKind { UPLOADED, RETRY_LATER, NOT_CONFIGURED }
+
 /** Last upload outcome shown on the Today screen. */
-data class SyncStatus(val atEpochMs: Long, val message: String)
+data class SyncStatus(val atEpochMs: Long, val kind: SyncKind, val sent: Int = 0, val refused: Int = 0)
 
 /** SharedPreferences-backed settings (app-private storage, excluded from backup). */
 class SettingsStore(context: Context) {
@@ -74,14 +77,21 @@ class SettingsStore(context: Context) {
         )
     }
 
-    fun recordSync(message: String, atEpochMs: Long = System.currentTimeMillis()) {
-        prefs.edit().putLong(KEY_SYNC_AT, atEpochMs).putString(KEY_SYNC_MSG, message).apply()
-        _syncStatus.value = SyncStatus(atEpochMs, message)
+    fun recordSync(kind: SyncKind, sent: Int = 0, refused: Int = 0, atEpochMs: Long = System.currentTimeMillis()) {
+        prefs.edit()
+            .putLong(KEY_SYNC_AT, atEpochMs)
+            .putString(KEY_SYNC_KIND, kind.name)
+            .putInt(KEY_SYNC_SENT, sent)
+            .putInt(KEY_SYNC_REFUSED, refused)
+            .apply()
+        _syncStatus.value = SyncStatus(atEpochMs, kind, sent, refused)
     }
 
     private fun loadSyncStatus(): SyncStatus? {
         val at = prefs.getLong(KEY_SYNC_AT, 0L)
-        return if (at == 0L) null else SyncStatus(at, prefs.getString(KEY_SYNC_MSG, "").orEmpty())
+        if (at == 0L) return null
+        val kind = SyncKind.entries.firstOrNull { it.name == prefs.getString(KEY_SYNC_KIND, null) } ?: SyncKind.RETRY_LATER
+        return SyncStatus(at, kind, prefs.getInt(KEY_SYNC_SENT, 0), prefs.getInt(KEY_SYNC_REFUSED, 0))
     }
 
     private companion object {
@@ -92,7 +102,9 @@ class SettingsStore(context: Context) {
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_PAUSED = "collection_paused"
         const val KEY_SYNC_AT = "last_sync_at"
-        const val KEY_SYNC_MSG = "last_sync_message"
+        const val KEY_SYNC_KIND = "last_sync_kind"
+        const val KEY_SYNC_SENT = "last_sync_sent"
+        const val KEY_SYNC_REFUSED = "last_sync_refused"
 
         fun newDeviceId(): String = "phone-" + UUID.randomUUID().toString().replace("-", "").take(8)
     }
