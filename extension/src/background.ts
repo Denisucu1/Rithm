@@ -13,6 +13,8 @@ type Sent = Record<string, number>;
 const UPLOAD_ALARM = "ritm-upload";
 const UPLOAD_EVERY_MIN = 15;
 const KEEP_DAYS = 2;
+/** Hours never uploaded (dry run, no backend) are dropped after this, so storage stays bounded. */
+const MAX_KEEP_DAYS = 7;
 const MAX_BATCH = 1000;
 
 // Serialise read-modify-write access to chrome.storage.
@@ -49,8 +51,9 @@ async function addEvents(events: unknown[]): Promise<void> {
 
 function prune(slots: Slots, sent: Sent, nowMs: number): void {
   const oldest = slotKey(nowMs - KEEP_DAYS * 24 * 3600 * 1000);
+  const hardLimit = slotKey(nowMs - MAX_KEEP_DAYS * 24 * 3600 * 1000);
   for (const key of Object.keys(slots)) {
-    if (key < oldest && sent[key] === slots[key].length) {
+    if ((key < oldest && sent[key] === slots[key].length) || key < hardLimit) {
       delete slots[key];
       delete sent[key];
     }
@@ -69,8 +72,8 @@ export async function uploadNow(): Promise<string> {
       status = "Nothing new to upload";
     } else if (settings.dryRun || !settings.apiUrl || !settings.apiKey) {
       console.info("[ritm] dry run, metrics that would be uploaded:", JSON.stringify(metrics));
+      // Not marked as sent: switching dry run off later still uploads these hours.
       status = `Dry run: ${metrics.length} metrics printed to the service worker console`;
-      for (const k of changed) sent[k] = slots[k].length;
     } else {
       status = await post(settings.apiUrl, settings.apiKey, metrics);
       if (status.startsWith("Uploaded")) for (const k of changed) sent[k] = slots[k].length;

@@ -47,4 +47,5 @@ After changing the TypeScript, run `npm run build` and press the reload icon on 
 
 Uploads are upsert-safe: an hour is re-sent whenever it gained keystrokes, and the backend keeps
 the latest value per `(user, device, metric, window, date, hour)`. Timings older than two days are
-deleted once uploaded.
+deleted once uploaded; hours never uploaded (dry run, no backend) are deleted after seven days.
+Dry run does not mark hours as uploaded, so turning it off later still sends them.
