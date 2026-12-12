@@ -1,5 +1,7 @@
 package app.ritm.app.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +62,12 @@ fun RitmRoot() {
                 }
             },
         ) { padding ->
-            val modifier = Modifier.padding(padding)
+            // Edge-to-edge windows are not resized for the keyboard: pad the content by the IME
+            // inset (minus the bottom bar it already clears), so a focused field scrolls into view.
+            val modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
             when (tab) {
                 Tab.TODAY -> TodayScreen(modifier)
                 Tab.TYPING -> TypingRhythmScreen(modifier)
