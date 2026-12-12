@@ -58,17 +58,37 @@ interface GaitDao {
     suspend fun deleteBoutsBefore(beforeMs: Long)
 }
 
+/** A cumulative step-counter reading (phone fallback for daily steps). */
+@Entity(tableName = "step_counter")
+data class StepCounterEntity(
+    @PrimaryKey val tMs: Long,
+    val cumulative: Double,
+)
+
+@Dao
+interface StepCounterDao {
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun insert(reading: StepCounterEntity)
+
+    @Query("SELECT * FROM step_counter WHERE tMs >= :fromMs AND tMs < :toMs ORDER BY tMs")
+    suspend fun between(fromMs: Long, toMs: Long): List<StepCounterEntity>
+
+    @Query("DELETE FROM step_counter WHERE tMs < :beforeMs")
+    suspend fun deleteBefore(beforeMs: Long)
+}
+
 /**
  * On-device store of android/sensors. The file lives in [Context.getNoBackupFilesDir], so it is
  * app-private and excluded from Android backup (docs/contract.md section 8, rule 3).
  */
 @Database(
-    entities = [GaitWindowEntity::class, GaitBoutEntity::class],
-    version = 1,
+    entities = [GaitWindowEntity::class, GaitBoutEntity::class, StepCounterEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class SensorDatabase : RoomDatabase() {
     abstract fun gaitDao(): GaitDao
+    abstract fun stepCounterDao(): StepCounterDao
 
     companion object {
         private const val FILE_NAME = "ritm_sensors.db"
