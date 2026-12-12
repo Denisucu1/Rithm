@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, fields, replace
+from pathlib import Path
 from typing import Mapping
 
 _ENV_PREFIX = "RITM_"
@@ -31,6 +32,16 @@ class IndexConfig:
     anomaly_min_days: int = 28
     anomaly_lookback_days: int = 30
 
+    # Optional weights for metrics within a source (metric -> weight; unlisted metrics weigh 1).
+    # None = the contract's plain mean. See ml/weights.py and ml/CONTRACT_CHANGE_REQUEST.md.
+    metric_weights: Mapping[str, float] | None = None
+
+    def with_activity_weights(self, path: str | Path | None = None) -> "IndexConfig":
+        """Copy of this config using the NHANES-derived activity weights (or another file)."""
+        from .weights import load_metric_weights
+
+        return replace(self, metric_weights=load_metric_weights(path))
+
     def with_overrides(self, **changes) -> "IndexConfig":
         return replace(self, **changes)
 
@@ -48,7 +59,12 @@ class IndexConfig:
                 changes[f.name] = caster(raw)
             except ValueError as exc:
                 raise ValueError(f"{_ENV_PREFIX}{f.name.upper()}={raw!r} is not a valid {f.type}") from exc
-        return replace(cls(), **changes)
+        config = replace(cls(), **changes)
+        weights = (env.get(_ENV_PREFIX + "ACTIVITY_WEIGHTS") or "").strip()
+        if weights and weights.lower() not in {"0", "false", "no", "off"}:
+            use_default = weights.lower() in {"1", "true", "yes", "on", "default"}
+            config = config.with_activity_weights(None if use_default else weights)
+        return config
 
 
 def _to_bool(raw: str) -> bool:

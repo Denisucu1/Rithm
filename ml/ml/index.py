@@ -36,18 +36,29 @@ def analyse(metrics: Iterable[Mapping], user_id: str, config: IndexConfig) -> An
     daily = to_daily(rows, config)
     baselines = compute_baselines(daily, config)
     scored = score_daily(daily, config, baselines)
-    source_daily = source_z_by_day(scored)
+    source_daily = source_z_by_day(scored, config.metric_weights)
     timeline = alert_timeline(source_daily, as_of, config)
     return Analysis(config, as_of, daily, baselines, scored, source_daily, timeline)
 
 
-def source_z_by_day(scored: pd.DataFrame) -> pd.DataFrame:
-    """Source z for a day = mean of z_adj over that source's scored metrics and devices."""
+def source_z_by_day(scored: pd.DataFrame, metric_weights: Mapping[str, float] | None = None) -> pd.DataFrame:
+    """Source z for a day = mean of z_adj over that source's scored metrics and devices.
+
+    With `metric_weights` (opt-in, not in the contract yet) it is a weighted mean; unlisted metrics
+    weigh 1, and a day whose weights sum to 0 falls back to the plain mean.
+    """
     s = scored[scored["scored"]] if not scored.empty else scored
     if s.empty:
         return pd.DataFrame(columns=["source", "date", "z"])
-    out = s.groupby(["source", "date"], as_index=False)["z_adj"].mean()
-    return out.rename(columns={"z_adj": "z"})
+    if not metric_weights:
+        out = s.groupby(["source", "date"], as_index=False)["z_adj"].mean()
+        return out.rename(columns={"z_adj": "z"})
+    w = s["metric"].map(dict(metric_weights)).fillna(1.0).astype(float)
+    g = s.assign(w=w, wz=w * s["z_adj"]).groupby(["source", "date"], as_index=False).agg(
+        wz=("wz", "sum"), w=("w", "sum"), mean=("z_adj", "mean")
+    )
+    g["z"] = np.where(g["w"] > 0, g["wz"] / g["w"].where(g["w"] > 0, 1.0), g["mean"])
+    return g[["source", "date", "z"]]
 
 
 def alert_timeline(source_daily: pd.DataFrame, as_of: pd.Timestamp | None, config: IndexConfig) -> pd.DataFrame:
