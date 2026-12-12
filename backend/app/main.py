@@ -1,21 +1,36 @@
-"""FastAPI application — M1: health and atomic POST /metrics ingestion."""
+"""FastAPI application — M2: ingestion, read metrics, and change-index endpoints."""
 
 from __future__ import annotations
 
 import json
 from contextlib import asynccontextmanager
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, Query, Request
 from sqlmodel import Session, select
 
 from app.config import CONTRACT_VERSION, Settings, load_settings
-from app.db import create_db_engine, init_db, lookup_api_key, sync_api_keys
+from app.db import create_db_engine, init_db, lookup_api_key, sync_api_keys, user_exists
 from app.errors import ApiError, register_exception_handlers
-from app.models import MetricRow
+from app.ml_adapter import compute_user_index
+from app.models import MetricRow, utc_now_iso
 from app.validation import validate_metrics_batch
 
+VALID_SOURCES = {"keyboard", "gait", "gps", "sleep", "activity", "screen"}
 MAX_BATCH_SIZE = 1000
+MAX_RANGE_DAYS = 366
+INDEX_LOOKBACK_DAYS = 120
+
+
+def _parse_iso_date(value: str, param_name: str) -> date:
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ApiError(400, "invalid_query", f"Query parameter '{param_name}' must be YYYY-MM-DD.") from exc
+    if parsed.isoformat() != value:
+        raise ApiError(400, "invalid_query", f"Query parameter '{param_name}' must be YYYY-MM-DD.")
+    return parsed
 
 
 def _require_auth(session: Session, x_api_key: str | None) -> str:
@@ -25,6 +40,36 @@ def _require_auth(session: Session, x_api_key: str | None) -> str:
     if auth_user_id is None:
         raise ApiError(401, "unauthorized", "Unknown X-API-Key.")
     return auth_user_id
+
+
+def _require_user_access(session: Session, x_api_key: str | None, path_user_id: str) -> str:
+    auth_user_id = _require_auth(session, x_api_key)
+    if not user_exists(session, path_user_id):
+        raise ApiError(404, "not_found", f"Unknown user_id '{path_user_id}'.")
+    if auth_user_id != path_user_id:
+        raise ApiError(403, "forbidden", "API key does not belong to the requested user.")
+    return auth_user_id
+
+
+def _load_metrics_for_index(session: Session, user_id: str) -> tuple[list[dict[str, Any]], str | None]:
+    latest_date_stmt = (
+        select(MetricRow.date)
+        .where(MetricRow.user_id == user_id)
+        .order_by(MetricRow.date.desc())
+        .limit(1)
+    )
+    latest_date_str = session.exec(latest_date_stmt).first()
+    if latest_date_str is None:
+        return [], None
+
+    cutoff = (date.fromisoformat(latest_date_str) - timedelta(days=INDEX_LOOKBACK_DAYS)).isoformat()
+    rows_stmt = (
+        select(MetricRow)
+        .where(MetricRow.user_id == user_id, MetricRow.date >= cutoff)
+        .order_by(MetricRow.date, MetricRow.hour_key, MetricRow.source, MetricRow.metric)
+    )
+    rows = session.exec(rows_stmt).all()
+    return [row.to_contract_dict() for row in rows], latest_date_str
 
 
 def _upsert_metrics(session: Session, metrics: list[dict[str, Any]]) -> None:
@@ -144,6 +189,97 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             _upsert_metrics(session, metrics)
             return {"accepted": len(metrics)}
+
+    @application.get("/users/{user_id}/metrics")
+    def get_user_metrics(
+        user_id: str,
+        from_date: str | None = Query(default=None, alias="from"),
+        to_date: str | None = Query(default=None, alias="to"),
+        source: str | None = Query(default=None),
+        x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    ) -> dict[str, Any]:
+        with Session(engine) as session:
+            _require_user_access(session, x_api_key, user_id)
+
+            today_utc = datetime.now(timezone.utc).date()
+            resolved_to = _parse_iso_date(to_date, "to") if to_date is not None else today_utc
+            resolved_from = (
+                _parse_iso_date(from_date, "from")
+                if from_date is not None
+                else resolved_to - timedelta(days=30)
+            )
+
+            if resolved_from > resolved_to:
+                raise ApiError(400, "invalid_query", "'from' date cannot be after 'to' date.")
+            if (resolved_to - resolved_from).days > MAX_RANGE_DAYS:
+                raise ApiError(400, "invalid_query", f"Date range cannot exceed {MAX_RANGE_DAYS} days.")
+            if source is not None and source not in VALID_SOURCES:
+                raise ApiError(
+                    400,
+                    "invalid_query",
+                    f"Unknown source '{source}'. Must be one of: {', '.join(sorted(VALID_SOURCES))}.",
+                )
+
+            from_str = resolved_from.isoformat()
+            to_str = resolved_to.isoformat()
+
+            stmt = select(MetricRow).where(
+                MetricRow.user_id == user_id,
+                MetricRow.date >= from_str,
+                MetricRow.date <= to_str,
+            )
+            if source is not None:
+                stmt = stmt.where(MetricRow.source == source)
+
+            stmt = stmt.order_by(
+                MetricRow.date,
+                MetricRow.hour_key,
+                MetricRow.source,
+                MetricRow.metric,
+            )
+            rows = session.exec(stmt).all()
+
+            return {
+                "user_id": user_id,
+                "from": from_str,
+                "to": to_str,
+                "metrics": [row.to_contract_dict() for row in rows],
+            }
+
+    @application.get("/users/{user_id}/index")
+    def get_user_index(
+        user_id: str,
+        x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    ) -> dict[str, Any]:
+        with Session(engine) as session:
+            _require_user_access(session, x_api_key, user_id)
+
+            stored_metrics, as_of_date = _load_metrics_for_index(session, user_id)
+            computed_at = utc_now_iso()
+
+            if not stored_metrics or as_of_date is None:
+                return {
+                    "user_id": user_id,
+                    "as_of_date": None,
+                    "computed_at": computed_at,
+                    "score": 0.0,
+                    "signals": {},
+                    "alert": False,
+                    "reason": "Building a personal baseline: 0 of 14 days collected.",
+                    "baseline_ready": False,
+                }
+
+            result = compute_user_index(stored_metrics, user_id, ml_mode=cfg.ml_mode)
+            return {
+                "user_id": user_id,
+                "as_of_date": as_of_date,
+                "computed_at": computed_at,
+                "score": result["score"],
+                "signals": result["signals"],
+                "alert": result["alert"],
+                "reason": result["reason"],
+                "baseline_ready": result["baseline_ready"],
+            }
 
     return application
 

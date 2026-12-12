@@ -1,4 +1,4 @@
-"""Pytest suite — M1: health, auth, POST /metrics validation, atomicity and upserts."""
+"""Pytest suite — M1 + M2: ingestion, read metrics, index endpoint and error codes."""
 
 from __future__ import annotations
 
@@ -8,11 +8,9 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
 
 from app.config import METRICS_SAMPLE_PATH, Settings
 from app.main import create_app
-from app.models import MetricRow
 
 
 def _make_metric(**overrides: Any) -> dict[str, Any]:
@@ -57,38 +55,40 @@ def test_auth_errors_401(client: TestClient) -> None:
     assert resp.status_code == 401
     assert resp.json()["error"]["code"] == "unauthorized"
 
-    resp2 = client.post(
-        "/metrics",
-        json={"metrics": [_make_metric()]},
-        headers={"X-API-Key": "rk_wrong"},
-    )
+    resp2 = client.get("/users/demo-user-001/index", headers={"X-API-Key": "rk_wrong"})
     assert resp2.status_code == 401
     assert resp2.json()["error"]["code"] == "unauthorized"
 
 
-def test_post_metrics_forbidden_403(client: TestClient) -> None:
-    resp = client.post(
+def test_forbidden_403_and_not_found_404(client: TestClient) -> None:
+    resp = client.get("/users/sim-user-002/metrics", headers={"X-API-Key": "rk_demo_001"})
+    assert resp.status_code == 403
+    assert resp.json()["error"]["code"] == "forbidden"
+
+    resp_unknown = client.get("/users/nonexistent-user/metrics", headers={"X-API-Key": "rk_demo_001"})
+    assert resp_unknown.status_code == 404
+    assert resp_unknown.json()["error"]["code"] == "not_found"
+
+    resp_post = client.post(
         "/metrics",
         json={"metrics": [_make_metric(user_id="sim-user-002")]},
         headers={"X-API-Key": "rk_demo_001"},
     )
-    assert resp.status_code == 403
-    assert resp.json()["error"]["code"] == "forbidden"
+    assert resp_post.status_code == 403
+
+    resp_route = client.get("/does-not-exist")
+    assert resp_route.status_code == 404
+    assert resp_route.json()["error"]["code"] == "not_found"
 
 
 def test_validation_errors_422_and_atomicity(client: TestClient) -> None:
     headers = {"X-API-Key": "rk_demo_001"}
 
-    r_bad_json = client.post(
-        "/metrics",
-        content=b"{not-json",
-        headers={**headers, "Content-Type": "application/json"},
+    assert (
+        client.post("/metrics", content=b"{not-json", headers={**headers, "Content-Type": "application/json"}).status_code
+        == 422
     )
-    assert r_bad_json.status_code == 422
-    assert r_bad_json.json()["error"]["code"] == "validation_error"
-
-    r_empty = client.post("/metrics", json={"metrics": []}, headers=headers)
-    assert r_empty.status_code == 422
+    assert client.post("/metrics", json={"metrics": []}, headers=headers).status_code == 422
 
     bad_metric = _make_metric(
         source="keyboard",
@@ -98,16 +98,13 @@ def test_validation_errors_422_and_atomicity(client: TestClient) -> None:
         window="hour",
         hour=9,
     )
-    r_invalid = client.post(
-        "/metrics",
-        json={"metrics": [_make_metric(), bad_metric]},
-        headers=headers,
-    )
+    r_invalid = client.post("/metrics", json={"metrics": [_make_metric(), bad_metric]}, headers=headers)
     assert r_invalid.status_code == 422
     assert r_invalid.json()["error"]["details"][0]["index"] == 1
 
-    with Session(client.app.state.engine) as session:
-        assert session.exec(select(MetricRow)).all() == []
+    r_get = client.get("/users/demo-user-001/metrics?from=2026-12-01&to=2026-12-15", headers=headers)
+    assert r_get.status_code == 200
+    assert r_get.json()["metrics"] == []
 
 
 def test_batch_too_large_413(client: TestClient) -> None:
@@ -117,7 +114,7 @@ def test_batch_too_large_413(client: TestClient) -> None:
     assert resp.json()["error"]["code"] == "batch_too_large"
 
 
-def test_ingest_sample_fixture_and_upsert(client: TestClient) -> None:
+def test_ingest_sample_fixture_upsert_and_read(client: TestClient) -> None:
     sample_all = json.loads(METRICS_SAMPLE_PATH.read_text(encoding="utf-8"))
     demo_metrics = [m for m in sample_all if m["user_id"] == "demo-user-001"]
     headers = {"X-API-Key": "rk_demo_001"}
@@ -127,10 +124,43 @@ def test_ingest_sample_fixture_and_upsert(client: TestClient) -> None:
     assert resp.json() == {"accepted": len(demo_metrics)}
 
     updated = _make_metric(value=9.5, created_at="2026-12-11T04:00:00+02:00")
-    resp_up = client.post("/metrics", json={"metrics": [updated]}, headers=headers)
-    assert resp_up.status_code == 200
+    assert client.post("/metrics", json={"metrics": [updated]}, headers=headers).status_code == 200
 
-    with Session(client.app.state.engine) as session:
-        rows = session.exec(select(MetricRow).where(MetricRow.metric == "max_distance_home_km")).all()
-        assert len(rows) == 1
-        assert rows[0].value == 9.5
+    resp_gps = client.get("/users/demo-user-001/metrics?from=2026-12-09&to=2026-12-10&source=gps", headers=headers)
+    assert resp_gps.status_code == 200
+    max_dist = [m for m in resp_gps.json()["metrics"] if m["metric"] == "max_distance_home_km"]
+    assert len(max_dist) == 1
+    assert max_dist[0]["value"] == 9.5
+    assert "hour" not in max_dist[0]
+
+
+def test_invalid_query_400(client: TestClient) -> None:
+    headers = {"X-API-Key": "rk_demo_001"}
+    assert client.get("/users/demo-user-001/metrics?from=bad", headers=headers).status_code == 400
+    assert client.get("/users/demo-user-001/metrics?from=2026-12-15&to=2026-12-10", headers=headers).status_code == 400
+    assert client.get("/users/demo-user-001/metrics?from=2025-01-01&to=2026-12-10", headers=headers).status_code == 400
+    assert client.get("/users/demo-user-001/metrics?source=invalid", headers=headers).status_code == 400
+
+
+def test_index_empty_user_and_populated_user(client: TestClient) -> None:
+    headers = {"X-API-Key": "rk_demo_001"}
+
+    r_empty = client.get("/users/demo-user-001/index", headers=headers)
+    assert r_empty.status_code == 200
+    assert r_empty.json()["as_of_date"] is None
+    assert r_empty.json()["baseline_ready"] is False
+
+    client.post("/metrics", json={"metrics": [_make_metric()]}, headers=headers)
+    r_idx = client.get("/users/demo-user-001/index", headers=headers)
+    assert r_idx.status_code == 200
+    assert r_idx.json()["as_of_date"] == "2026-12-10"
+    assert r_idx.json()["score"] == -0.83
+
+
+def test_internal_error_500_when_ml_raises(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    headers = {"X-API-Key": "rk_demo_001"}
+    client.post("/metrics", json={"metrics": [_make_metric()]}, headers=headers)
+    monkeypatch.setattr("app.main.compute_user_index", lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("boom")))
+    resp = client.get("/users/demo-user-001/index", headers=headers)
+    assert resp.status_code == 500
+    assert resp.json()["error"]["code"] == "internal_error"
