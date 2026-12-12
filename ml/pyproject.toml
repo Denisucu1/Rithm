@@ -4,10 +4,31 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ritm-ml"
-version = "0.0.0"
+version = "0.1.0"
 description = "Ritm change index: personal baselines, z-scores and multi-signal alert rule (see docs/contract.md section 5)."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scikit-learn>=1.4",
+]
 
-[tool.setuptools]
-packages = ["ml"]
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "jsonschema[format]>=4.21",
+]
+notebook = [
+    "scipy>=1.11",
+    "jupyter",
+    "nbconvert",
+    "nbformat",
+    "ipykernel",
+]
+
+[tool.setuptools.packages.find]
+include = ["ml*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
