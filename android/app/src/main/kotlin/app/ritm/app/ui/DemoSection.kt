@@ -1,12 +1,9 @@
 package app.ritm.app.ui
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,16 +17,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ritm.app.R
 import app.ritm.app.appGraph
 
-/** Package of the Ritm virtual watch (simulator/, Person 2). */
-const val VIRTUAL_WATCH_PACKAGE = "app.ritm.simulator"
-
-/** Demo mode and a shortcut to the virtual watch app, for presentations. */
+/** Demo mode for presentations: daily signals from example data instead of the sensors. */
 @Composable
 fun DemoSection() {
     val context = LocalContext.current
     val graph = context.appGraph
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
-    val watchIntent = virtualWatchIntent(context)
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.demo_title), style = MaterialTheme.typography.titleMedium)
@@ -40,12 +33,6 @@ fun DemoSection() {
                 Text(stringResource(R.string.demo_mode_body), style = MaterialTheme.typography.bodySmall)
             }
         }
-        OutlinedButton(enabled = watchIntent != null, onClick = { watchIntent?.let(context::startActivity) }) {
-            Text(stringResource(R.string.demo_open_watch))
-        }
-        if (watchIntent == null) Text(stringResource(R.string.demo_watch_missing), style = MaterialTheme.typography.bodySmall)
     }
 }
 
-private fun virtualWatchIntent(context: Context): Intent? =
-    context.packageManager.getLaunchIntentForPackage(VIRTUAL_WATCH_PACKAGE)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

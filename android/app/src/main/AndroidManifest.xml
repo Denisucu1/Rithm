@@ -6,11 +6,6 @@
     <!-- Calm messages for the person using the phone (Android 13+ asks first). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Lets Settings open the Ritm virtual watch (simulator/) for demos. -->
-    <queries>
-        <package android:name="app.ritm.simulator" />
-    </queries>
-
     <!-- allowBackup=false (Android 11 and lower) and dataExtractionRules (Android 12+): queued
          metrics and settings never go into backups or device-to-device transfers. -->
     <application

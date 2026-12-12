@@ -185,7 +185,5 @@
     <string name="demo_title">Presentation</string>
     <string name="demo_mode">Demo mode (example data)</string>
     <string name="demo_mode_body">Daily signals come from example data instead of the sensors, for presentations before any day has been measured.</string>
-    <string name="demo_open_watch">Open the virtual watch</string>
-    <string name="demo_watch_missing">The Ritm virtual watch app is not installed on this phone.</string>
     <string name="access_all_given">Everything is allowed</string>
 </resources>

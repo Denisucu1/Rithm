@@ -55,7 +55,7 @@ Known limitations (hackathon scope):
   access) and no home-location setup; both belong with the real sensors.
 - Keyboard metrics are uploaded with the daily sync or "Sync now", not as each hour ends.
 
-## One app: sensors, walking and the virtual watch
+## One app: sensors, walking and demo mode
 
 - Daily signals come from the real `android/sensors` module (`RitmSensors`). After consent, a
   plain-words step explains and requests activity, location (including background), Health
@@ -64,8 +64,7 @@ Known limitations (hackathon scope):
 - **Walking** tab: the live gait view from `android/sensors`.
 - **Demo mode** (Settings > Presentation): daily signals come from `docs/examples/` instead of the
   sensors, under separate `-demo` device ids so they never mix with real data.
-- **Open the virtual watch** (Settings > Presentation) launches a virtual watch app (package
-  `app.ritm.simulator`) if one is installed; its source is no longer in this repository, so the
-  button normally says it is not installed. Data from that package is read as `watch_virtual`.
+- For a demo with weeks of history, load the synthetic histories from `ml/fixtures/` into the
+  backend (see `backend/README.md`); the app then receives the resulting gentle message on sync.
 - Today shows the most recent reading of each daily metric.
 
