@@ -150,3 +150,67 @@ before a personal baseline exists). That would need new data and a separate prop
 
 **Available today without a contract change:** nothing yet. If approved, or if the team wants to
 try it first, `ml` can implement it behind `baseline_mode`, off by default, like sections 1 and 2.
+
+## 4. Optional onboarding profile (age and sex)
+
+**Why:** the team considered a generic baseline from onboarding inputs (age, sex, height, weight,
+activity level) so Ritm could do something during the first 14 days. I measured how much those
+inputs explain, on NHANES 2011-2012 (1130 people aged 60+ with every input and at least 4 valid
+monitor days; `python scripts/profile_evidence.py`, needs the local NHANES files).
+
+| Usual level of | age + sex | + height | + weight | + activity level | spread left, in personal day-to-day SDs | prior worth, in days of own data |
+|---|---|---|---|---|---|---|
+| total daily activity (MIMS) | 18% | 19% | 23% | 25% | 1.7 | 0.3 |
+| most active 10 hours (M10) | 17% | 18% | 23% | 26% | 1.6 | 0.4 |
+| relative amplitude | 1% | 1% | 4% | 8% | 1.4 | 0.5 |
+| time asleep (sleep-wear minutes) | 10% | 10% | 10% | 11% | 1.2 | 0.7 |
+
+Percentages are out-of-fold R2 of a linear model (each column adds to the previous one). The last
+two columns use all inputs. "Spread left" compares people with the same inputs to one person's own
+day-to-day variation; "prior worth" is that ratio's inverse square, the number of the person's own
+days the profile is worth as a starting estimate.
+
+**What this shows**
+
+- Even with every input, at least three quarters of the difference between people stays
+  unexplained. A norm for "people like you" is about 1.2 to 1.7 times wider than a person's own
+  range, so a real change must be that much larger to show, and 4-8% of people sit at or below
+  -1.5 of their profile norm from day one with nothing having changed.
+- As a starting estimate the profile is worth less than one day of the person's own data, so it
+  cannot meaningfully shorten the 14-day start-up.
+- Height and weight add 0-5 points; a self-reported activity level adds 1-3 points, is known to be
+  unreliable, and would hide a decline (a person who is already slowing down answers "low").
+- Height has no use in scoring today: the gait metrics are cadence, step interval variability
+  and walking minutes (no step length or speed), and a fixed per-person factor does not change a
+  personal z-score anyway.
+- NHANES measures wrist MIMS, not phone or watch steps, and has nothing for typing, mobility or
+  phone use, so it cannot supply norms in Ritm's units.
+
+**Proposal**
+
+1. Alerts stay tied to the personal baseline. No profile-based score ever sets `alert`.
+2. Collect an **optional** profile of two fields: `age_years` (whole years, never a birth date)
+   and `sex` (`female`, `male` or `unspecified`). Do not collect height, weight or activity level
+   until a metric uses them (data minimisation). Height can be added later with a step-length or
+   walking-speed metric.
+3. Uses: (a) context on the dashboard; (b) the grouping for norms built later from Ritm's own
+   users, on its own sensors, with consent; (c) once such norms exist, an informational "typical
+   range for this age and sex" during the 14-day start-up, which never sets `alert`.
+
+**Proposed change**
+
+- New `docs/schema/profile.json`: object with optional `age_years` (integer, 18 to 120) and `sex`
+  (enum above), `additionalProperties: false`.
+- `docs/contract.md`: a profile section (entered once during onboarding in the app or by family in
+  the dashboard; stored on the backend with the user's other data; editable and deletable) and a
+  backend endpoint pair `PUT` / `GET /users/{user_id}/profile` (owners: Person 1 for the app screen,
+  Person 3 for the endpoint and dashboard).
+- Section 8 (privacy): "The profile holds only optional age in whole years and sex. It is never
+  logged, never sent outside the backend, and never used to set `alert`."
+- `compute_index(metrics, user_id)` does not change; `ml` needs nothing until norms exist.
+
+**Caveats of the evidence:** research wrist monitor, not a phone; people aged 60+ with cognitive
+test data; about a week per person; one cycle; cross-sectional. A person's mean over a week still
+contains some day-to-day noise, so the true spread between people is slightly smaller than shown
+and the prior worth slightly larger (by about 5-12% with 6.3 valid days on average), which does
+not change the conclusion.
