@@ -61,9 +61,11 @@ object GentleNotifier {
 
         // Larger text than the system default, for older eyes.
         val collapsed = RemoteViews(context.packageName, R.layout.notification_gentle).apply {
+            setTextViewText(R.id.gentle_title, title)
             setTextViewText(R.id.gentle_text, short)
         }
         val expanded = RemoteViews(context.packageName, R.layout.notification_gentle_expanded).apply {
+            setTextViewText(R.id.gentle_title, title)
             setTextViewText(R.id.gentle_text, long)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
