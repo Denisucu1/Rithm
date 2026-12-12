@@ -3,6 +3,21 @@ package app.ritm.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.TextButton
@@ -81,6 +96,11 @@ fun TodayScreen(modifier: Modifier = Modifier) {
         item {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.today_title), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Text(stringResource(R.string.today_purpose), style = MaterialTheme.typography.bodyMedium)
                 pendingMessage?.let {
                     Card(
@@ -129,8 +149,15 @@ fun TodayScreen(modifier: Modifier = Modifier) {
 /** One sentence about what is waiting, one about the last attempt, in plain words. */
 @Composable
 private fun SyncStatusCard(pending: Int, sync: SyncStatus?, syncing: Boolean) {
+    val icon = when {
+        syncing -> Icons.Outlined.CloudUpload
+        pending == 0 -> Icons.Outlined.CloudDone
+        else -> Icons.Outlined.Schedule
+    }
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 when {
                     syncing -> stringResource(R.string.status_sending)
@@ -152,6 +179,7 @@ private fun SyncStatusCard(pending: Int, sync: SyncStatus?, syncing: Boolean) {
                 else stringResource(R.string.status_last_attempt, whenText(sync.atEpochMs), outcome),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
         }
     }
 }
@@ -185,7 +213,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int
 private fun AreaCard(area: Area, rows: List<FriendlyRow>) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(area.title), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(areaIcon(area), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                Text(stringResource(area.title), style = MaterialTheme.typography.titleMedium)
+            }
             rows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(row.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -194,6 +225,15 @@ private fun AreaCard(area: Area, rows: List<FriendlyRow>) {
             }
         }
     }
+}
+
+private fun areaIcon(area: Area): ImageVector = when (area) {
+    Area.TYPING -> Icons.Outlined.Keyboard
+    Area.WALKING -> Icons.AutoMirrored.Outlined.DirectionsWalk
+    Area.OUTINGS -> Icons.Outlined.Place
+    Area.SLEEP -> Icons.Outlined.Bedtime
+    Area.ACTIVITY -> Icons.Outlined.DirectionsRun
+    Area.PHONE -> Icons.Outlined.Smartphone
 }
 
 @Composable

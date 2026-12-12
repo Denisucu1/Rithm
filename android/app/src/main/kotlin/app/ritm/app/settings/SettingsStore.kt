@@ -14,6 +14,10 @@ data class Settings(
     val userId: String,
     val deviceId: String,
     val collectionPaused: Boolean,
+    /** Demo mode: daily signals come from the contract's example data instead of the sensors. */
+    val demoMode: Boolean = false,
+    /** The permission step after consent was shown (granted or skipped). */
+    val sensorsSetupDone: Boolean = false,
 ) {
     /** True when the app may record and upload: consent given and identity configured. */
     val readyToCollect: Boolean
@@ -59,6 +63,8 @@ class SettingsStore(context: Context) {
             userId = prefs.getString(KEY_USER_ID, "").orEmpty(),
             deviceId = deviceId,
             collectionPaused = prefs.getBoolean(KEY_PAUSED, false),
+            demoMode = prefs.getBoolean(KEY_DEMO, false),
+            sensorsSetupDone = prefs.getBoolean(KEY_SENSORS_SETUP, false),
         )
     }
 
@@ -71,6 +77,8 @@ class SettingsStore(context: Context) {
             .putString(KEY_USER_ID, next.userId.trim())
             .putString(KEY_DEVICE_ID, next.deviceId)
             .putBoolean(KEY_PAUSED, next.collectionPaused)
+            .putBoolean(KEY_DEMO, next.demoMode)
+            .putBoolean(KEY_SENSORS_SETUP, next.sensorsSetupDone)
             .apply()
         _settings.value = next.copy(
             apiUrl = next.apiUrl.trim(), apiKey = next.apiKey.trim(), userId = next.userId.trim(),
@@ -101,6 +109,8 @@ class SettingsStore(context: Context) {
         const val KEY_USER_ID = "user_id"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_PAUSED = "collection_paused"
+        const val KEY_DEMO = "demo_mode"
+        const val KEY_SENSORS_SETUP = "sensors_setup_done"
         const val KEY_SYNC_AT = "last_sync_at"
         const val KEY_SYNC_KIND = "last_sync_kind"
         const val KEY_SYNC_SENT = "last_sync_sent"

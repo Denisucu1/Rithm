@@ -158,4 +158,33 @@
     <string name="settings_language_title">Limba aplicației</string>
     <string name="settings_language_system">La fel ca telefonul</string>
     <string name="status_sending">Se trimit datele acum…</string>
+    <string name="tab_walk">Mers</string>
+    <string name="walk_title">Mersul</string>
+    <string name="walk_intro">Fă câțiva pași cu telefonul în buzunar sau în mână. Ritm îți arată ritmul pașilor și cât de regulați sunt; păstrează doar rezumate.</string>
+
+    <string name="setup_title">Ce poate observa Ritm</string>
+    <string name="setup_intro">Ritm funcționează cel mai bine cu câteva permisiuni. Tu decizi: fiecare poate fi dată acum sau mai târziu, din Setări.</string>
+    <string name="setup_privacy">Ritm nu trimite niciodată locurile în care ai fost, doar rezumate zilnice, de exemplu cât de departe de casă ai ajuns. Poți schimba oricând aceste alegeri.</string>
+    <string name="setup_continue">Continuă</string>
+    <string name="setup_later">Nu acum</string>
+    <string name="access_walking">Mersul și pașii</string>
+    <string name="access_walking_body">Activitate fizică: numără pașii și ritmul mersului.</string>
+    <string name="access_outings">Ieșirile din casă</string>
+    <string name="access_outings_body">Locație, și în fundal: cât de des ieși și cât de departe. Locurile rămân pe telefon.</string>
+    <string name="access_watch">Somnul și pașii de la ceas</string>
+    <string name="access_watch_body">Health Connect: citește somnul și pașii, dacă porți un ceas.</string>
+    <string name="access_phone">Folosirea telefonului</string>
+    <string name="access_phone_body">Acces la utilizare: când e aprins ecranul, mai ales noaptea. Nu ce aplicații sau ce apare pe ecran.</string>
+    <string name="access_allow">Permite accesul</string>
+    <string name="access_open_usage">Deschide setarea pentru folosirea telefonului</string>
+    <string name="access_granted">Permis</string>
+    <string name="access_missing">Încă nepermis</string>
+
+    <string name="settings_sensors_title">Ce poate observa Ritm</string>
+    <string name="settings_sensors_body">Fiecare permisiune poate fi dată sau retrasă oricând.</string>
+    <string name="demo_title">Prezentare</string>
+    <string name="demo_mode">Mod demonstrație (date de exemplu)</string>
+    <string name="demo_mode_body">Semnalele zilnice vin din date de exemplu în loc de senzori, pentru prezentări înainte să existe zile măsurate.</string>
+    <string name="demo_open_watch">Deschide ceasul virtual</string>
+    <string name="demo_watch_missing">Aplicația Ritm virtual watch nu e instalată pe acest telefon.</string>
 </resources>

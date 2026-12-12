@@ -103,6 +103,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
         GentleMessagesSection()
 
+        Text(stringResource(R.string.settings_sensors_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.settings_sensors_body), style = MaterialTheme.typography.bodySmall)
+        SensorAccessCard()
+
+        DemoSection()
+
         Text(stringResource(R.string.settings_withdraw_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_withdraw_body), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = {
