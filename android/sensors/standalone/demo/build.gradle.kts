@@ -6,9 +6,7 @@ plugins {
 
 android {
     namespace = "app.ritm.sensors.demo"
-    compileSdk {
-        version = release(37) { minorApiLevel = 2 }
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.ritm.sensors.demo"
@@ -31,10 +29,9 @@ android {
 dependencies {
     implementation(project(":sensors"))
     implementation(project(":core"))
-    implementation("androidx.activity:activity-compose:1.13.0")
-    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
-    implementation(composeBom)
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.material3:material3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.kotlinx.coroutines.android)
 }
