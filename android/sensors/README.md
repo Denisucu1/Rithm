@@ -56,9 +56,9 @@ startActivity(SensorPermissions.usageAccessSettingsIntent()) // screen metrics n
 GaitLiveScreen()                           // the "Gait live" demo screen; add a navigation entry
 ```
 
-For demos on a phone that also has a real watch, `SensorConfig(..., virtualWatchOnly = true)`
-reads only the virtual watch from `simulator/`. The default follows the contract: a real watch
-wins.
+`SensorConfig(..., virtualWatchOnly = true)` reads only a virtual watch (package
+`app.ritm.simulator`, no longer in this repository). The default follows the contract: a real
+watch wins.
 
 The library manifest already declares its permissions, the Health Connect rationale activity and
 the Android 14 permission-usage alias; they merge into the app.
@@ -75,8 +75,8 @@ Integration notes for the Gradle root:
   other date it re-dates the fixture's latest day.
 - Unit tests use synthetic accelerometer signals, synthetic screen events and synthetic
   coordinates around a made-up point in the ocean (no real data).
-- The virtual watch in `simulator/` writes simulated sleep and steps into Health Connect; this
-  module reads them as `watch_virtual`.
+- Records written to Health Connect by the package `app.ritm.simulator` (a virtual watch, no
+  longer in this repository) are read as `watch_virtual`.
 
 ### Known limitations
 - Tested on one phone (Samsung, Android 17) with a Galaxy Watch through Samsung Health and with

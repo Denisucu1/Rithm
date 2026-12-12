@@ -64,7 +64,8 @@ Known limitations (hackathon scope):
 - **Walking** tab: the live gait view from `android/sensors`.
 - **Demo mode** (Settings > Presentation): daily signals come from `docs/examples/` instead of the
   sensors, under separate `-demo` device ids so they never mix with real data.
-- **Open the virtual watch** (Settings > Presentation) launches the Ritm virtual watch from
-  `simulator/` when it is installed; its Health Connect data is read as `watch_virtual`.
+- **Open the virtual watch** (Settings > Presentation) launches a virtual watch app (package
+  `app.ritm.simulator`) if one is installed; its source is no longer in this repository, so the
+  button normally says it is not installed. Data from that package is read as `watch_virtual`.
 - Today shows the most recent reading of each daily metric.
 

@@ -36,7 +36,8 @@ demo API keys (`demo-user-001:rk_demo_001`, `sim-user-002:rk_sim_002`), and load
 
 ## Demo tooling (M5)
 
-Load a synthetic metrics JSON file (JSON array or `{"metrics": [...]}`) from `simulator/` or `ml/`:
+Load a synthetic metrics JSON file (JSON array or `{"metrics": [...]}`), such as the demo fixture
+`ml/fixtures/sim_decline_90d.json` or output of `python -m ml.simulate`:
 
 ```bash
 # Via HTTP POST /metrics (chunked in batches of 1000)

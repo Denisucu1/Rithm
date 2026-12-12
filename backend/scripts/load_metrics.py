@@ -1,4 +1,4 @@
-"""Load a metrics JSON file (e.g. from simulator/ or ml/ synthetic generator) for a demo user.
+"""Load a metrics JSON file (e.g. ml/fixtures or the ml.simulate generator) for a demo user.
 
 Supports both a JSON array ([{...}, ...]) and an envelope ({"metrics": [{...}, ...]}).
 Can upload via HTTP POST /metrics (default, chunked in batches of 1000) or write directly to SQLite.

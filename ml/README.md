@@ -93,8 +93,8 @@ cycle, test scores are not clinical assessments, association not causation, unwe
   differences are not modelled (they widen sigma, especially for sleep timing).
 - **No range validation in `ml`.** Invalid rows (unknown metric, bad date, non-finite value) are
   skipped, but values are not checked against the schema ranges; the backend validates input.
-- **Overlap with `simulator/`.** `ml.simulate` exists for ml tests and fixtures. Person 2's
-  `simulator/` remains the reference simulator for the rest of the system.
+- **Synthetic data.** `ml.simulate` generates the histories used by the ml tests and the demo
+  fixture.
 - **Dependencies.** Importing `ml` needs numpy and pandas; scikit-learn (still installed) is used
   only by the NHANES helpers. `backend/requirements.txt` should install `-e ../ml` (Person 3's
   folder, not changed here).
