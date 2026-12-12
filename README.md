@@ -2,8 +2,8 @@
 
 Ritm is a passive cognitive-monitoring Android app for older adults and the families who look
 out for them. Without any tests or questionnaires, it learns a person's own baseline from
-everyday signals (typing rhythm, gait, GPS mobility, sleep and activity, plus desktop typing
-through a Chrome extension) and compares each new day against it. Single bad days and isolated
+everyday signals (typing rhythm, gait, GPS mobility, sleep and activity) and compares each new
+day against it. Single bad days and isolated
 dips are ignored; only when several signals decline together for weeks does Ritm alert family
 members. Ritm flags changes and recommends a consultation: it is not a medical device and never
 names a condition. Raw text, key values and GPS traces never leave the user's devices.
@@ -11,17 +11,18 @@ names a condition. Raw text, key values and GPS traces never leave the user's de
 ## Architecture
 
 ```
-  Android phone                                         Desktop
-  +-------------------------------------------+         +----------------------+
-  | keyboard (IME): typing timings -> hourly  |         | Chrome extension     |
-  | sensors: gait, GPS, sleep, activity,      |         | typing timings only  |
-  |          screen -> daily                  |         | -> hourly            |
-  | Health Connect: watch data preferred      |         +----------+-----------+
-  | app: queue + upload (aggregates only)     |                    |
-  +---------------------+---------------------+                    |
-                        |          simulator (synthetic users)     |
-                        |                     |                    |
-                        +----------+----------+--------------------+
+  Android phone
+  +-------------------------------------------+
+  | keyboard (IME): typing timings -> hourly  |
+  | sensors: gait, GPS, sleep, activity,      |
+  |          screen -> daily                  |
+  | Health Connect: watch data preferred      |
+  | app: queue + upload (aggregates only)     |
+  +---------------------+---------------------+
+                        |          ml/fixtures (synthetic demo
+                        |          history, loaded by backend/scripts)
+                        |                     |
+                        +----------+----------+
                                    | POST /metrics
                                    v
                       +-----------------------------+
@@ -45,9 +46,7 @@ names a condition. Raw text, key values and GPS traces never leave the user's de
 | [`android/app`](android/app) | Person 1 | `feat/keyboard` | Android app: onboarding, permissions, upload |
 | [`android/core`](android/core) | Person 1 (contract files: Person 4) | `feat/keyboard` | Shared `Metric` type and `SensorRepository` interface |
 | [`android/keyboard`](android/keyboard) | Person 1 | `feat/keyboard` | Typing-rhythm keyboard (IME) |
-| [`extension`](extension) | Person 1 | `feat/keyboard` | Chrome extension, desktop typing rhythm |
 | [`android/sensors`](android/sensors) | Person 2 | `feat/sensors` | Gait, GPS, sleep, activity, screen metrics |
-| [`simulator`](simulator) | Person 2 | `feat/sensors` | Synthetic users and metric histories |
 | [`backend`](backend) | Person 3 | `feat/backend` | FastAPI API, storage, alerts |
 | [`dashboard`](dashboard) | Person 3 | `feat/backend` | Family web view |
 | [`ml`](ml) | Person 4 | `feat/ml` | `compute_index`: baselines, z-scores, alert rule |
@@ -73,8 +72,6 @@ Each component runs standalone on fixtures from `docs/examples/`.
 | backend | TBD by Person 3. Expected: `cd backend && pip install -e ../ml -r requirements.txt && uvicorn ...` on port 8000, keys in `backend/.env`. |
 | dashboard | TBD by Person 3. |
 | android (app, core, keyboard, sensors) | TBD by Person 1 (Gradle root lands in the first hour). Open `android/` in Android Studio. |
-| extension | TBD by Person 1. `chrome://extensions` -> Developer mode -> Load unpacked -> `extension/`. |
-| simulator | TBD by Person 2. |
 
 Validate a fixture against the schema (any machine with Python):
 

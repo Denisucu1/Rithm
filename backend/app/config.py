@@ -16,7 +16,7 @@ INDEX_SCHEMA_PATH = DOCS_DIR / "schema" / "index.json"
 INDEX_SAMPLE_PATH = DOCS_DIR / "examples" / "index_sample.json"
 METRICS_SAMPLE_PATH = DOCS_DIR / "examples" / "metrics_sample.json"
 
-CONTRACT_VERSION = "1.0.0"
+CONTRACT_VERSION = "1.0.1"
 
 # Load backend/.env if present without overriding explicit process env vars.
 load_dotenv(BACKEND_DIR / ".env", override=False)

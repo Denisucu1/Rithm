@@ -1,6 +1,6 @@
 # Ritm contract
 
-**Contract version:** 1.0.0 · **Owner:** Person 4 · **Status:** frozen for the hackathon, changes only via main
+**Contract version:** 1.0.1 · **Owner:** Person 4 · **Status:** frozen for the hackathon, changes only via main
 
 This document is the single source of truth for everything that crosses a component boundary:
 the metric format, the metric catalogue, the HTTP API, the ML interface, the Android sensor
@@ -33,9 +33,7 @@ Machine-readable parts of the contract:
 |  Raw GPS + home location stay here. Key values never exist outside IME.   |  |
 +---------------------------------------------------------------------------+  |
                                                                                 |
-  extension/ (Chrome, desktop typing timings only) -- hourly keyboard ----------+
-                                                                                |
-  simulator/ (synthetic users, phone + watch_virtual) -- fixture metrics -------+
+  ml/fixtures/ (synthetic demo history, via backend/scripts) -------------------+
                                                                                 |
                                          POST /metrics (aggregated only)        |
                                                                                 v
@@ -76,7 +74,7 @@ properties are allowed.
 |---|---|---|
 | `user_id` | string | Pseudonymous id, `^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$`. Never an email, name or phone number. |
 | `device_id` | string | Stable pseudonymous id of the producing device, same pattern. |
-| `device_type` | enum | `phone`, `desktop`, `watch`, `watch_virtual` (`watch_virtual` = simulated watch from `simulator/`). |
+| `device_type` | enum | `phone`, `desktop`, `watch`, `watch_virtual` (`watch_virtual` = simulated watch, synthetic data only, e.g. `ml.simulate`). |
 | `source` | enum | `keyboard`, `gait`, `gps`, `sleep`, `activity`, `screen`. Must match the metric (see catalogue). |
 | `metric` | enum | One of the catalogue names below. |
 | `value` | number | Within the range the schema gives for the metric. Counts are whole numbers. |
@@ -134,11 +132,11 @@ Direction says how a change relates to cognition, relative to the person's own b
 
 | Source | Metric | Unit | Window | Direction | Producer | Definition |
 |---|---|---|---|---|---|---|
-| keyboard | `hold_time_median_ms` | `ms` | hour or day | `higher_worse` (higher = worse) | android/keyboard, extension | Median key hold time (key down to key up). |
-| keyboard | `flight_time_median_ms` | `ms` | hour or day | `higher_worse` (higher = worse) | android/keyboard, extension | Median time between releasing one key and pressing the next. |
-| keyboard | `flight_time_iqr_ms` | `ms` | hour or day | `higher_worse` (higher = worse) | android/keyboard, extension | Interquartile range of flight times (rhythm variability). |
-| keyboard | `backspace_rate` | `ratio` | hour or day | `higher_worse` (higher = worse) | android/keyboard, extension | Backspace presses / all keystrokes. |
-| keyboard | `keystrokes_count` | `count` | hour or day | `higher_better` (higher = better) | android/keyboard, extension | Keystrokes in the window. Also a quality gate (see ML contract). |
+| keyboard | `hold_time_median_ms` | `ms` | hour or day | `higher_worse` (higher = worse) | android/keyboard | Median key hold time (key down to key up). |
+| keyboard | `flight_time_median_ms` | `ms` | hour or day | `higher_worse` (higher = worse) | android/keyboard | Median time between releasing one key and pressing the next. |
+| keyboard | `flight_time_iqr_ms` | `ms` | hour or day | `higher_worse` (higher = worse) | android/keyboard | Interquartile range of flight times (rhythm variability). |
+| keyboard | `backspace_rate` | `ratio` | hour or day | `higher_worse` (higher = worse) | android/keyboard | Backspace presses / all keystrokes. |
+| keyboard | `keystrokes_count` | `count` | hour or day | `higher_better` (higher = better) | android/keyboard | Keystrokes in the window. Also a quality gate (see ML contract). |
 | gait | `cadence_spm` | `steps_per_min` | day | `higher_better` (higher = better) | android/sensors | Median cadence during walking bouts. |
 | gait | `step_interval_cv` | `ratio` | day | `higher_worse` (higher = worse) | android/sensors | Coefficient of variation (std / mean) of step intervals during walking bouts. |
 | gait | `walking_minutes` | `min` | day | `higher_better` (higher = better) | android/sensors | Minutes spent in walking bouts. |
@@ -158,7 +156,7 @@ Direction says how a change relates to cognition, relative to the person's own b
 | screen | `daily_sessions` | `count` | day | `higher_better` (higher = better) | android/sensors | Number of screen-on sessions (unlocks). |
 
 Keyboard producers send `window = hour` (one row per metric per hour with typing). `window = day`
-is allowed for keyboard metrics (for example from the simulator); all other sources are daily only.
+is allowed for keyboard metrics (for example from `ml.simulate`); all other sources are daily only.
 
 Units: `ms` milliseconds, `min` minutes, `km` kilometres, `ratio` 0-1, `count` whole number,
 `index` 0-100, `steps_per_min`, `steps_per_hour`.
@@ -180,7 +178,7 @@ Simple per-user API keys, acceptable for the hackathon only.
   committed).
 - A key may only read or write its own user's data. The dashboard (family view) uses the
   monitored user's key.
-- CORS allows the dashboard dev origin and `chrome-extension://*`.
+- CORS allows the dashboard dev origin.
 
 ### 4.2 Error format and codes
 
@@ -214,7 +212,7 @@ FastAPI's default `{"detail": ...}` responses must be mapped to this shape.
 
 ### 4.3 `GET /health`
 
-No auth. `200 {"status": "ok", "contract_version": "1.0.0"}`.
+No auth. `200 {"status": "ok", "contract_version": "1.0.1"}`.
 
 ### 4.4 `POST /metrics`
 
@@ -483,17 +481,17 @@ is not part of this contract beyond producing valid `Metric` objects.
   `<phone_device_id>-watch`.
 - `ml` applies the same rule defensively (section 5.1), so a stray phone row never overrides a
   watch row.
-- `device_type` always records which device the value came from. `watch_virtual` is used only by
-  `simulator/`.
+- `device_type` always records which device the value came from. `watch_virtual` is used only for
+  simulated data (`ml.simulate` and test fixtures).
 - Baselines are per device, so switching between watch and phone data does not mix baselines.
 
 ---
 
 ## 8. Privacy rules (MANDATORY)
 
-1. **The keyboard and extension store or send ONLY timings and an is_backspace flag, never key values or text, not even in debug logs.**
+1. **The keyboard stores or sends ONLY timings and an is_backspace flag, never key values or text, not even in debug logs.**
    *Rationale:* Timing alone is enough to measure typing rhythm, so anything that could reveal what a person wrote is pure risk with no benefit.
-2. **Password fields (Android password input types; web input[type=password]) are fully ignored.**
+2. **Password fields (Android password input types) are fully ignored.**
    *Rationale:* Password entry is the most sensitive typing a person does, and even its timing can leak information about the secret.
 3. **Raw GPS coordinates never leave the device; only aggregated daily metrics are sent. The home location is stored on-device only.**
    *Rationale:* A location trace reveals where someone lives and whom they see, while the model only needs daily mobility summaries.
@@ -507,8 +505,7 @@ Implementation notes (clarifications, not exceptions):
   never stored, logged, sent or put in a crash report.
 - Rule 2, Android: ignore fields whose `inputType` variation is `TYPE_TEXT_VARIATION_PASSWORD`,
   `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD`, `TYPE_TEXT_VARIATION_WEB_PASSWORD` or
-  `TYPE_NUMBER_VARIATION_PASSWORD`. Web: ignore events whose target is (or is inside a shadow root
-  of) an `input[type=password]`, including fields that switch type while focused.
+  `TYPE_NUMBER_VARIATION_PASSWORD`.
 - Rule 3: home location, stay points and raw samples live in app-private storage only, are
   excluded from Android backup, and are never logged.
 - Rule 4: the backend rejects anything that is not a schema-valid metric, which by construction
@@ -520,8 +517,8 @@ Implementation notes (clarifications, not exceptions):
 
 | Branch | Owner | Folders |
 |---|---|---|
-| `feat/keyboard` | Person 1 | `android/app`, `android/core`, `android/keyboard`, `extension/`, Android Gradle root files in `android/` |
-| `feat/sensors` | Person 2 | `android/sensors`, `simulator/` |
+| `feat/keyboard` | Person 1 | `android/app`, `android/core`, `android/keyboard`, Android Gradle root files in `android/` |
+| `feat/sensors` | Person 2 | `android/sensors` |
 | `feat/backend` | Person 3 | `backend/`, `dashboard/` |
 | `feat/ml` | Person 4 | `ml/` |
 | `main` (direct) | Person 4 | `docs/` and the contract files in `android/core/.../contract/` |
@@ -553,3 +550,4 @@ Rules:
 | Version | Change |
 |---|---|
 | 1.0.0 | Initial contract (scaffold). |
+| 1.0.1 | Removed the Chrome extension and the virtual-watch simulator app: producers, CORS and privacy wording updated. No schema or API change; `desktop` and `watch_virtual` remain for synthetic data. |

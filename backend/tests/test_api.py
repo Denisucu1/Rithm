@@ -46,7 +46,7 @@ def client(tmp_path: Path):
 def test_health_no_auth(client: TestClient) -> None:
     resp = client.get("/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "contract_version": "1.0.0"}
+    assert resp.json() == {"status": "ok", "contract_version": "1.0.1"}
 
 
 def test_auth_errors_401(client: TestClient) -> None:

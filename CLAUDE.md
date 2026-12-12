@@ -8,8 +8,8 @@ rules apply to every agent and every human. The full contract is in
 
 | Person | Branch | Folders you may write in |
 |---|---|---|
-| Person 1 | `feat/keyboard` | `android/app/`, `android/core/` (except `contract/`), `android/keyboard/`, `extension/`, Android Gradle root files in `android/` |
-| Person 2 | `feat/sensors` | `android/sensors/`, `simulator/` |
+| Person 1 | `feat/keyboard` | `android/app/`, `android/core/` (except `contract/`), `android/keyboard/`, Android Gradle root files in `android/` |
+| Person 2 | `feat/sensors` | `android/sensors/` |
 | Person 3 | `feat/backend` | `backend/`, `dashboard/` |
 | Person 4 | `feat/ml` | `ml/` |
 | Person 4 | `main` (direct) | `docs/`, `android/core/src/main/kotlin/app/ritm/core/contract/`, `AGENTS.md`, `CLAUDE.md`, root `README.md`, `.gitignore`, `.gitattributes` |
@@ -28,9 +28,9 @@ Rules:
 
 ## 2. Privacy rules (MANDATORY)
 
-1. **The keyboard and extension store or send ONLY timings and an is_backspace flag, never key values or text, not even in debug logs.**
+1. **The keyboard stores or sends ONLY timings and an is_backspace flag, never key values or text, not even in debug logs.**
    *Rationale:* Timing alone is enough to measure typing rhythm, so anything that could reveal what a person wrote is pure risk with no benefit.
-2. **Password fields (Android password input types; web input[type=password]) are fully ignored.**
+2. **Password fields (Android password input types) are fully ignored.**
    *Rationale:* Password entry is the most sensitive typing a person does, and even its timing can leak information about the secret.
 3. **Raw GPS coordinates never leave the device; only aggregated daily metrics are sent. The home location is stored on-device only.**
    *Rationale:* A location trace reveals where someone lives and whom they see, while the model only needs daily mobility summaries.
@@ -51,11 +51,10 @@ follow the same rules: no real text, no real coordinates, no real personal data.
 
 ## 4. Standalone components
 
-- Each component must run standalone with fake or fixture data from `docs/examples/` (and, once
-  available, generated fixtures from `simulator/`). Nobody waits for another branch to merge.
-  - `android/app` uses `FakeSensorRepository`; `backend` uses a stub `compute_index` until
-    `feat/ml` merges; `dashboard` has a fixture mode; `ml` tests on fixtures; `extension` has a
-    dry-run mode.
+- Each component must run standalone with fake or fixture data from `docs/examples/` (and the
+  synthetic histories in `ml/fixtures/`). Nobody waits for another branch to merge.
+  - `android/app` has a demo mode backed by `FakeSensorRepository`; `backend` tests use a stub
+    `compute_index`; `ml` tests on fixtures; the `dashboard` reads the backend.
 - Every metric a component emits must validate against `docs/schema/metric.json`. Every
   `compute_index` result must validate against `docs/schema/index.json`.
 

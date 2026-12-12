@@ -10,7 +10,7 @@ enum class DeviceType(val wire: String) {
     PHONE("phone"),
     DESKTOP("desktop"),
     WATCH("watch"),
-    /** Simulated watch, produced only by simulator/. */
+    /** Simulated watch: synthetic data only (e.g. ml.simulate). */
     WATCH_VIRTUAL("watch_virtual"),
 }
 

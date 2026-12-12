@@ -35,7 +35,7 @@
         "watch",
         "watch_virtual"
       ],
-      "description": "watch_virtual = simulated watch produced by simulator/."
+      "description": "watch_virtual = simulated watch (synthetic data only)."
     },
     "source": {
       "enum": [
@@ -140,7 +140,7 @@
       }
     },
     {
-      "$comment": "Desktop devices (Chrome extension) only produce keyboard metrics.",
+      "$comment": "Desktop devices only produce keyboard metrics.",
       "if": {
         "properties": {
           "device_type": {

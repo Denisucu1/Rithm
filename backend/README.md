@@ -28,7 +28,7 @@ demo API keys (`demo-user-001:rk_demo_001`, `sim-user-002:rk_sim_002`), and load
 
 | Method & Path | Auth | Description |
 |---|---|---|
-| `GET /health` | None | Returns `{"status": "ok", "contract_version": "1.0.0"}`. |
+| `GET /health` | None | Returns `{"status": "ok", "contract_version": "1.0.1"}`. |
 | `POST /metrics` | `X-API-Key` | Atomic batch ingest (1–1000 metrics), schema-validated against `docs/schema/metric.json`, upserted by identity, then recomputes index and stores an alert on `false -> true` transitions. |
 | `GET /users/{user_id}/metrics` | `X-API-Key` | Stored metrics filtered by `from`, `to` (defaults: last 30 days, max 366 days) and optional `source`. |
 | `GET /users/{user_id}/index` | `X-API-Key` | Latest change index from `ml.compute_index` (or stub fixture before `feat/ml` merges). |
