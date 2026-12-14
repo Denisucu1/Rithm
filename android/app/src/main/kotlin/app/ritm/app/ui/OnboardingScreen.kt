@@ -2,6 +2,13 @@ package app.ritm.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.QueryStats
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,10 +42,11 @@ fun OnboardingScreen() {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineMedium)
+        ScreenHeading(stringResource(R.string.onboarding_title))
         Text(stringResource(R.string.onboarding_intro), style = MaterialTheme.typography.bodyLarge)
 
         BulletCard(
+            icon = Icons.Outlined.QueryStats,
             title = stringResource(R.string.onboarding_collected_title),
             items = listOf(
                 R.string.onboarding_collected_typing,
@@ -47,6 +55,7 @@ fun OnboardingScreen() {
             ),
         )
         BulletCard(
+            icon = Icons.Outlined.Lock,
             title = stringResource(R.string.onboarding_not_collected_title),
             items = listOf(
                 R.string.onboarding_not_text,
@@ -69,11 +78,19 @@ fun OnboardingScreen() {
 }
 
 @Composable
-private fun BulletCard(title: String, items: List<Int>) {
+private fun BulletCard(icon: ImageVector, title: String, items: List<Int>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            items.forEach { Text("•  " + stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            items.forEach { item ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("•", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(item), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
     }
 }

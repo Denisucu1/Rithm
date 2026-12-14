@@ -10,7 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,12 +45,16 @@ fun LanguageSection() {
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (language == current) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                     .heightIn(min = 48.dp)
                     .selectable(selected = language == current, role = Role.RadioButton, onClick = { setAppLanguage(language) }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = language == current, onClick = null)
-                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                if (language == current) {
+                    Icon(Icons.Rounded.CheckCircle, null, Modifier.padding(end = 12.dp), tint = Iris)
+                }
             }
         }
     }

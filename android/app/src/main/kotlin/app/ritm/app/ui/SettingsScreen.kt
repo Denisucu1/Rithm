@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -55,54 +56,66 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        ScreenHeading(stringResource(R.string.settings_title))
 
-        LanguageSection()
-        Text(stringResource(R.string.settings_connection_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.settings_connection_body), style = MaterialTheme.typography.bodySmall)
-
-        OutlinedTextField(
-            value = apiUrl, onValueChange = { apiUrl = it; saved = false },
-            label = { Text(stringResource(R.string.settings_api_url)) },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
-        OutlinedTextField(
-            value = apiKey, onValueChange = { apiKey = it; saved = false },
-            label = { Text(stringResource(R.string.settings_api_key)) },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(),
-            // A password field: the Ritm keyboard ignores it completely.
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        )
-        OutlinedTextField(
-            value = userId, onValueChange = { userId = it; saved = false },
-            label = { Text(stringResource(R.string.settings_user_id)) },
-            supportingText = { Text(stringResource(if (userIdValid) R.string.settings_user_id_hint else R.string.settings_user_id_invalid)) },
-            isError = !userIdValid,
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-        )
-        Text(stringResource(R.string.settings_device_id, settings.deviceId), style = MaterialTheme.typography.bodySmall)
-
-        Button(
-            enabled = userIdValid,
-            onClick = {
-                graph.settings.update { it.copy(apiUrl = apiUrl, apiKey = apiKey, userId = userId) }
-                saved = true
-            },
-        ) { Text(stringResource(if (saved) R.string.settings_saved else R.string.settings_save)) }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Switch(
-                checked = settings.collectionPaused,
-                onCheckedChange = { paused -> graph.settings.update { it.copy(collectionPaused = paused) } },
-            )
-            Text(stringResource(R.string.settings_pause))
+        SettingsGroup {
+            LanguageSection()
         }
 
-        KeyboardSetupSection()
+        SettingsGroup {
+            Text(stringResource(R.string.settings_connection_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_connection_body), style = MaterialTheme.typography.bodySmall)
 
-        GentleMessagesSection()
+            OutlinedTextField(
+                value = apiUrl, onValueChange = { apiUrl = it; saved = false },
+                label = { Text(stringResource(R.string.settings_api_url)) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+            OutlinedTextField(
+                value = apiKey, onValueChange = { apiKey = it; saved = false },
+                label = { Text(stringResource(R.string.settings_api_key)) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                visualTransformation = PasswordVisualTransformation(),
+                // A password field: the Ritm keyboard ignores it completely.
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            )
+            OutlinedTextField(
+                value = userId, onValueChange = { userId = it; saved = false },
+                label = { Text(stringResource(R.string.settings_user_id)) },
+                supportingText = { Text(stringResource(if (userIdValid) R.string.settings_user_id_hint else R.string.settings_user_id_invalid)) },
+                isError = !userIdValid,
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+            Text(stringResource(R.string.settings_device_id, settings.deviceId), style = MaterialTheme.typography.bodySmall)
+
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                enabled = userIdValid,
+                onClick = {
+                    graph.settings.update { it.copy(apiUrl = apiUrl, apiKey = apiKey, userId = userId) }
+                    saved = true
+                },
+            ) { Text(stringResource(if (saved) R.string.settings_saved else R.string.settings_save)) }
+        }
+
+        SettingsGroup {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(
+                    checked = settings.collectionPaused,
+                    onCheckedChange = { paused -> graph.settings.update { it.copy(collectionPaused = paused) } },
+                )
+                Text(stringResource(R.string.settings_pause))
+            }
+        }
+
+        SettingsGroup {
+            KeyboardSetupSection()
+        }
+
+        SettingsGroup {
+            GentleMessagesSection()
+        }
 
         Text(stringResource(R.string.settings_sensors_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_sensors_body), style = MaterialTheme.typography.bodySmall)
@@ -140,6 +153,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
         TextButton(onClick = {}, enabled = false) {
             Text(stringResource(R.string.settings_footer), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            content()
         }
     }
 }

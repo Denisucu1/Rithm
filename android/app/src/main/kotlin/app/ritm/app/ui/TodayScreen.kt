@@ -8,8 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
@@ -40,9 +39,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,48 +98,53 @@ fun TodayScreen(modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.today_title), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(stringResource(R.string.today_purpose), style = MaterialTheme.typography.bodyMedium)
-                pendingMessage?.let {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = graph.messages::openMessage,
-                    ) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.message_title), style = MaterialTheme.typography.headlineSmall)
-                            Text(stringResource(R.string.message_card_body), style = MaterialTheme.typography.bodyLarge)
-                            Button(onClick = graph.messages::openMessage) { Text(stringResource(R.string.message_card_open)) }
-                        }
-                    }
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ScreenHeading(stringResource(R.string.app_name))
+                    Text(
+                        today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) },
+                        modifier = Modifier.weight(1f).padding(start = 12.dp),
+                        textAlign = TextAlign.End,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (!settings.readyToCollect) {
                     Text(stringResource(R.string.today_setup_needed), color = MaterialTheme.colorScheme.error)
                 }
-                SyncStatusCard(pending = pending, sync = sync, syncing = syncing)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { SyncScheduler.syncNow(context) }) { Text(stringResource(R.string.today_sync_now)) }
-                    OutlinedButton(
-                        enabled = settings.readyToCollect,
-                        onClick = {
-                            scope.launch {
-                                graph.queue.enqueue(graph.sensors.getDailyMetrics(today.minusDays(1)))
+                SyncStatusCard(pending, sync, syncing) { SyncScheduler.syncNow(context) }
+                pendingMessage?.let {
+                    Card(modifier = Modifier.fillMaxWidth(), onClick = graph.messages::openMessage) {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Icon(
+                                Icons.Outlined.MailOutline, null,
+                                Modifier.background(Color(0xFFFFE6EF), CircleShape).padding(10.dp),
+                                tint = MaterialTheme.colorScheme.tertiary,
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(stringResource(R.string.message_title), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.message_card_body), style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.message_card_open), color = Iris,
+                                    style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                             }
-                        },
-                    ) { Text(stringResource(R.string.today_collect_sensors)) }
+                        }
+                    }
                 }
             }
         }
         daySection(R.string.today_section_today, todayRows, locale)
         daySection(R.string.today_section_yesterday, yesterdayRows, locale)
+        item {
+            TextButton(enabled = settings.readyToCollect, onClick = {
+                scope.launch { graph.queue.enqueue(graph.sensors.getDailyMetrics(today.minusDays(1))) }
+            }) { Text(stringResource(R.string.today_collect_sensors)) }
+            Text(stringResource(R.string.today_purpose), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+        }
         item {
             TextButton(onClick = { showDetails = !showDetails }, modifier = Modifier.padding(top = 8.dp)) {
                 Text(stringResource(if (showDetails) R.string.today_hide_details else R.string.today_show_details))
@@ -148,38 +160,43 @@ fun TodayScreen(modifier: Modifier = Modifier) {
 
 /** One sentence about what is waiting, one about the last attempt, in plain words. */
 @Composable
-private fun SyncStatusCard(pending: Int, sync: SyncStatus?, syncing: Boolean) {
-    val icon = when {
-        syncing -> Icons.Outlined.CloudUpload
-        pending == 0 -> Icons.Outlined.CloudDone
-        else -> Icons.Outlined.Schedule
-    }
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun SyncStatusCard(pending: Int, sync: SyncStatus?, syncing: Boolean, onSync: () -> Unit) {
+    val icon = if (pending == 0) Icons.Outlined.CloudDone else Icons.Outlined.Schedule
+    WavePanel {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (syncing) {
+                CircularProgressIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 3.dp)
+            } else {
+                Icon(icon, null, Modifier.size(28.dp), tint = Color(0xFFB4F7E3))
+            }
             Text(
                 when {
                     syncing -> stringResource(R.string.status_sending)
                     pending == 0 -> stringResource(R.string.status_all_sent)
                     else -> pluralStringResource(R.plurals.status_waiting, pending, pending)
                 },
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            val outcome = when (sync?.kind) {
-                null -> null
-                SyncKind.UPLOADED -> if (sync.refused > 0) {
-                    pluralStringResource(R.plurals.status_refused, sync.refused, sync.refused)
-                } else stringResource(R.string.status_uploaded)
-                SyncKind.RETRY_LATER -> stringResource(R.string.status_retry)
-                SyncKind.NOT_CONFIGURED -> stringResource(R.string.status_not_configured)
-            }
-            Text(
-                if (sync == null || outcome == null) stringResource(R.string.status_never)
-                else stringResource(R.string.status_last_attempt, whenText(sync.atEpochMs), outcome),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleLarge, color = Color.White,
             )
         }
+        val outcome = when (sync?.kind) {
+            null -> null
+            SyncKind.UPLOADED -> if (sync.refused > 0) {
+                pluralStringResource(R.plurals.status_refused, sync.refused, sync.refused)
+            } else stringResource(R.string.status_uploaded)
+            SyncKind.RETRY_LATER -> stringResource(R.string.status_retry)
+            SyncKind.NOT_CONFIGURED -> stringResource(R.string.status_not_configured)
+        }
+        Text(
+            if (sync == null || outcome == null) stringResource(R.string.status_never)
+            else stringResource(R.string.status_last_attempt, whenText(sync.atEpochMs), outcome),
+            style = MaterialTheme.typography.bodyMedium, color = Color(0xFFF0EEFF),
+        )
+        Button(
+            onClick = onSync, enabled = !syncing, modifier = Modifier.padding(top = 6.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF38238E)),
+        ) {
+            Icon(Icons.Outlined.Sync, null, Modifier.size(20.dp))
+            Text(stringResource(R.string.today_sync_now), Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -202,7 +219,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.daySection(title: Int
     if (rows == null) return // still loading
     val areas = FriendlyMetrics.day(rows, locale)
     if (areas.isEmpty()) {
-        item { Text(stringResource(R.string.today_empty), style = MaterialTheme.typography.bodyMedium) }
+        item {
+            Row(
+                Modifier.fillMaxWidth().background(Color.White, MaterialTheme.shapes.medium).padding(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Inbox, null, tint = Iris)
+                Text(stringResource(R.string.today_empty), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
     areas.forEach { (area, friendlyRows) ->
         item(key = "$title-${area.name}") { AreaCard(area, friendlyRows) }
@@ -214,13 +240,16 @@ private fun AreaCard(area: Area, rows: List<FriendlyRow>) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(areaIcon(area), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                Icon(areaIcon(area), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                    .padding(9.dp).size(24.dp))
                 Text(stringResource(area.title), style = MaterialTheme.typography.titleMedium)
             }
+            HorizontalDivider()
             rows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(row.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text(friendlyText(row.value), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text(friendlyText(row.value), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -232,7 +261,7 @@ private fun areaIcon(area: Area): ImageVector = when (area) {
     Area.WALKING -> Icons.AutoMirrored.Outlined.DirectionsWalk
     Area.OUTINGS -> Icons.Outlined.Place
     Area.SLEEP -> Icons.Outlined.Bedtime
-    Area.ACTIVITY -> Icons.Outlined.DirectionsRun
+    Area.ACTIVITY -> Icons.AutoMirrored.Outlined.DirectionsRun
     Area.PHONE -> Icons.Outlined.Smartphone
 }
 

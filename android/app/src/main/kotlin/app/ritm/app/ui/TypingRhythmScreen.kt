@@ -3,7 +3,7 @@ package app.ritm.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,9 +41,9 @@ import app.ritm.keyboard.timing.TypingRecorder
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val HoldColor = Color(0xFF2F5D62)
-private val FlightColor = Color(0xFFD08C3A)
-private val BackspaceColor = Color(0xFFB3412F)
+private val HoldColor = Iris
+private val FlightColor = Color(0xFF007369)
+private val BackspaceColor = Color(0xFFAE3061)
 
 /**
  * Live "Typing rhythm" demo: rolling hold time, flight time and backspace rate over the last
@@ -70,31 +71,33 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.typing_title), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.typing_subtitle), style = MaterialTheme.typography.bodyMedium)
+        ScreenHeading(stringResource(R.string.typing_title))
+        Text(stringResource(R.string.typing_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!settings.readyToCollect) {
             Text(stringResource(R.string.typing_not_recording), color = MaterialTheme.colorScheme.error)
         }
 
         val a = aggregate
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            StatTile(stringResource(R.string.typing_hold), a?.holdMedianMs?.let { seconds(it) }, HoldColor, Modifier.weight(1f), stringResource(R.string.typing_hold_help))
-            StatTile(stringResource(R.string.typing_flight), a?.flightMedianMs?.let { seconds(it) }, FlightColor, Modifier.weight(1f), stringResource(R.string.typing_flight_help))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        AdaptivePair(320.dp, first = {
+            StatTile(stringResource(R.string.typing_hold), a?.holdMedianMs?.let { seconds(it) }, HoldColor, it, stringResource(R.string.typing_hold_help))
+        }, second = {
+            StatTile(stringResource(R.string.typing_flight), a?.flightMedianMs?.let { seconds(it) }, FlightColor, it, stringResource(R.string.typing_flight_help))
+        })
+        AdaptivePair(320.dp, first = {
             StatTile(
                 stringResource(R.string.typing_backspace),
                 a?.let { "%.0f %%".format(Locale.ROOT, it.backspaceRate * 100) },
-                BackspaceColor, Modifier.weight(1f), stringResource(R.string.typing_backspace_help),
+                BackspaceColor, it, stringResource(R.string.typing_backspace_help),
             )
-            StatTile(stringResource(R.string.typing_keystrokes), a?.keystrokes?.toString() ?: "0", Color.DarkGray, Modifier.weight(1f), stringResource(R.string.typing_keystrokes_help))
-        }
+        }, second = {
+            StatTile(stringResource(R.string.typing_keystrokes), a?.keystrokes?.toString() ?: "0", Color(0xFF314DAF), it, stringResource(R.string.typing_keystrokes_help))
+        })
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.typing_chart_title), style = MaterialTheme.typography.titleSmall)
                 TimingChart(events, now, Modifier.fillMaxWidth().height(180.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Legend(stringResource(R.string.typing_legend_hold), HoldColor)
                     Legend(stringResource(R.string.typing_legend_flight), FlightColor)
                     Legend(stringResource(R.string.typing_legend_backspace), BackspaceColor)
@@ -114,11 +117,11 @@ fun TypingRhythmScreen(modifier: Modifier = Modifier) {
 
 @Composable
 private fun StatTile(label: String, value: String?, color: Color, modifier: Modifier = Modifier, help: String? = null) {
-    Card(modifier) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(value ?: "–", style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.SemiBold)
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.075f))) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(value ?: "–", style = MaterialTheme.typography.headlineMedium, color = color, fontWeight = FontWeight.SemiBold)
             Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            help?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            help?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -145,15 +148,15 @@ private fun TimingChart(events: List<KeystrokeEvent>, nowMs: Long, modifier: Mod
         }
         val ordered = events.sortedBy { it.downTs }
         ordered.forEach { e ->
-            drawCircle(HoldColor, radius = 5f, center = Offset(x(e.downTs), y(e.upTs - e.downTs)))
+            drawCircle(HoldColor, radius = 2.5.dp.toPx(), center = Offset(x(e.downTs), y(e.upTs - e.downTs)))
             if (e.isBackspace) {
-                drawLine(BackspaceColor, Offset(x(e.downTs), size.height), Offset(x(e.downTs), size.height - 18f), strokeWidth = 4f)
+                drawLine(BackspaceColor, Offset(x(e.downTs), size.height), Offset(x(e.downTs), size.height - 9.dp.toPx()), strokeWidth = 2.dp.toPx())
             }
         }
         ordered.zipWithNext().forEach { (prev, next) ->
             val flight = next.downTs - prev.upTs
             if (flight <= KeystrokeAggregator.DEFAULT_MAX_FLIGHT_MS) {
-                drawCircle(FlightColor, radius = 5f, center = Offset(x(next.downTs), y(flight.coerceAtLeast(0))))
+                drawCircle(FlightColor, radius = 2.5.dp.toPx(), center = Offset(x(next.downTs), y(flight.coerceAtLeast(0))))
             }
         }
     }

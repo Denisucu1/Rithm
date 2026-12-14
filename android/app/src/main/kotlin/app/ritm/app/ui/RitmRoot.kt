@@ -7,8 +7,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -27,7 +34,7 @@ import app.ritm.app.R
 import app.ritm.app.appGraph
 
 enum class Tab(val label: Int, val icon: ImageVector) {
-    TODAY(R.string.tab_today, Icons.Outlined.Today),
+    TODAY(R.string.tab_today, Icons.Rounded.Home),
     WALK(R.string.tab_walk, Icons.AutoMirrored.Outlined.DirectionsWalk),
     TYPING(R.string.tab_typing, Icons.Outlined.Keyboard),
     SETTINGS(R.string.tab_settings, Icons.Outlined.Settings),
@@ -56,13 +63,24 @@ fun RitmRoot() {
         var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
         Scaffold(
             bottomBar = {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t,
                             onClick = { tab = t },
-                            icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(stringResource(t.label)) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Color.White,
+                                selectedTextColor = Iris,
+                                indicatorColor = Iris,
+                            ),
+                            icon = { Icon(t.icon, null, Modifier.size(26.dp)) },
+                            label = {
+                                Text(
+                                    stringResource(t.label), textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (tab == t) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            },
                         )
                     }
                 }

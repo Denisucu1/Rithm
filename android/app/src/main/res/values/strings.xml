@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">Ritm</string>
 
     <string name="tab_today">Today</string>
-    <string name="tab_typing">Typing rhythm</string>
+    <string name="tab_typing">Typing</string>
     <string name="tab_settings">Settings</string>
 
     <string name="onboarding_title">Welcome to Ritm</string>

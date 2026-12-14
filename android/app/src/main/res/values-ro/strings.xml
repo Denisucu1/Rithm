@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_today">Azi</string>
-    <string name="tab_typing">Ritm tastare</string>
+    <string name="tab_typing">Tastare</string>
     <string name="tab_settings">Setări</string>
 
     <string name="onboarding_title">Bun venit în Ritm</string>
